@@ -324,13 +324,13 @@ export function buildBrewerProfile(args: {
     const hi = v[v.length - 1];
     const median = quantile(v, 0.5);
     if (median > 0 && (hi - lo) / median <= 0.02) {
-      habits.push(`${label} ${round(lo)}-${round(hi)}${unit} (mode ${round(mode(v))}${unit})`);
+      habits.push(round(lo) === round(hi) ? `${label} ${round(lo)}${unit}` : `${label} ${round(lo)}-${round(hi)}${unit} (mode ${round(mode(v))}${unit})`);
     }
   };
   bandOf('dose', 'g', window.map((b) => num(b.dosage)));
   bandOf('water temperature', '°F', window.map((b) => num(b.waterTemp)));
   if (method !== 'espresso') bandOf('final weight', 'g', window.map((b) => num(b.finalWeight)));
-  if (habits.length) lines.push(`Your standard (tight band in every recent brew): ${habits.join('; ')}. Keep these inside the band.`);
+  if (habits.length) lines.push(`Your standard (tight band across your last ${window.length} rated brews on this brewer, all coffees and grinders): ${habits.join('; ')}. Keep these inside the band.`);
 
   const bucket = roastBucket(args.roastLevel);
   const inBucket = bucket ? rated.filter((b) => roastBucket(coffeesById.get(b.coffeeId)?.roastLevel) === bucket).slice(0, PROFILE_WINDOW) : [];
@@ -769,7 +769,7 @@ export function assembleGuidanceContext(input: GuidanceInput): GuidanceContext {
     coffeesById,
     includePours: mode === 'first',
   });
-  const profileLabel = `${brewerLabel ? `${brewerLabel}, ` : ''}${brewMethod} on ${equipment.brewerName ?? 'this brewer'}, last ${PROFILE_WINDOW} rated brews across all coffees and grinders`;
+  const profileLabel = `${brewerLabel ? `${brewerLabel}, ` : ''}${brewMethod} on ${equipment.brewerName ?? 'this brewer'}`;
   const grinderKey = equipment.grinderName ? grinderProfileKey(equipment.grinderName) : null;
   const storedGrinder = grinderKey ? input.grinderProfiles?.find((p) => grinderProfileKey(p.name) === grinderKey) : undefined;
   const grinderLine = equipment.grinderName ? formatGrinderLine(equipment.grinderName, storedGrinder) : null;
@@ -847,51 +847,42 @@ export function buildBrewRules(brewMethod: string): string {
   const espressoFlow = brewMethod === 'espresso'
     ? ', or puck preparation first when the notes point to channeling'
     : '';
-  const immersionTime = brewMethod === 'immersion' ? '; Steep time' : '';
+  const immersionTime = brewMethod === 'immersion' ? '; steep time' : '';
 
   return `
-IMPORTANT CONSIDERATIONS:
-1. Focus on the BASELINE BREW (marked ⭐ BASELINE): Your suggestions should specifically address how to improve THIS brew. Use the brew history to understand what has been tried.
-2. Equipment: Consider grinder scale direction (some use lower numbers for finer, others higher), how fine its steps are, and brewer characteristics when making suggestions. Size steps from the grinder's own increments, the brewer's usual step and the steps already taken in the history. When a GRINDER line is given, follow its direction and setting format, but write grind settings exactly the way the brew history writes them (same notation and letter case).
-3. Hold or move (decide this first; the goal is Excellent, so Decent is not a reason to hold):
-   - Hold (repeat the baseline settings) only when the baseline is Excellent, or when it is a single Bad cup at settings that were Decent or better before (similar grind, dose, ratio and time) and its notes name no new defect; then use Medium or Low confidence and don't do it twice in a row. Never hold just to re-taste or collect a rating.
-   - Move toward better brews: if an earlier brew of this coffee was rated higher than the baseline, the suggestion moves toward that brew's settings, starting with the parameter most likely behind the difference (compare relative changes, not raw numbers). Going back to a proven recipe counts as one change even when it restores more than one parameter. Reverting to a proven setting is not repetition. Say which parameters stay unchanged because the best brews share them.
-   - Unrated baseline: the cup is gone, so never ask to re-taste or rate it, and don't guess how it tasted. Count every Decent or better brew as rated higher (the most recent one when tied): hold only if the best rated brews used these settings; otherwise move toward the best as above. If the baseline already matches it, or nothing is rated Decent, keep fixing the last recorded defect. You may add one alternative for a different outcome, such as which earlier setting to return to if the cup turned out the opposite way.
-   - Mixed outcomes at the same settings mean execution or bean variance: name a recipe cause only when it is the single recorded difference, and don't treat the mix as a reason to hold when a better-rated brew used different settings. Never propose settings listed as consistently Bad.
-   - No circling: if the same parameter was suggested in two of the three prior brews (either direction) without the rating improving, change a different parameter. Escalate the step (~2× the prior step) only when the same direction was tried once with a small step and the notes still name the same flow defect.
-4. NO BREW IDs: Do not reference brew numbers (like "Brew #1" or "#3") in your response. When referring to previous brews, use descriptive terms like "previous attempts", "an earlier excellent brew", etc. The user does not have access to brew numbers.
-5. Baseline Brew Terminology: When referring to the baseline brew in your summary or suggestions, always use the term "baseline brew". This brew is the starting point for improvement suggestions.
-6. Do not infer causes that are not supported by recorded data.
-7. Evidence order when sources disagree: the baseline brew, then this coffee's tried settings and history, then the brewer's preferences. Lines marked "low sample" are hints, not targets.
-8. Bean age: days off roast is a freshness signal only for room-temperature beans. For frozen beans, do not attribute taste to age.
-9. Keep any parameter listed as the brewer's standard inside its band unless history shows the band causes the problem.
+HOW TO DECIDE (work through these in order):
 
-ADDITIONAL RULES TO FOLLOW:
-A) Choose the ONE change for the next brew:
-   - Change the parameter whose effect best explains the baseline's recorded outcome, given what the history shows has and has not worked. The usual order (grind${espressoFlow}; final weight / ratio${immersionTime}; water temperature; dose) only breaks ties.
-   - Grind mainly sets flow. Change it when the time or flow is off for this recipe and the needed direction has not already been tried with the baseline's other settings without helping. A setting that overshot to the other side of the usual time does not rule that direction out: the target lies between, so take a smaller step.
-   - When the time and flow are normal for this recipe, when the needed grind was already tried, or when GRIND CHECK shows grind is settled, the problem lies in something grind does not control: change a parameter that does, and say that grind stays and why.
-   - The change must be a setting the brewer controls directly. Brew time and flow are results of the settings, so reach a time through a setting rather than asking for the time itself.
-   - Before settling on a value, check what the history shows at or near it: if brews there already had the problem you are fixing, or are why the current value was chosen, pick another direction or parameter.
-   - Make the step big enough to taste a difference: small for the first attempt at a parameter, then larger per rule 3, and never smaller than the steps the history shows had no noticeable effect.
+1. The brew to improve: the brew marked ⭐ BASELINE. Call it "the baseline brew". Refer to other brews by description ("an earlier Excellent brew"), never by number; the brewer can't see brew numbers.
 
-B) Require directional reasoning (no vague advice):
-   - The suggestion must specify the exact direction and a magnitude that fits the equipment.
-   - It must include the expected taste/texture impact, in the brewer's own tasting-note words where possible.
+2. What went wrong: name ONE primary failure mode, what went wrong and its most likely cause, using only what the records support.
+   - Time is part of the outcome. When it is clearly off for this recipe, wrong-speed or uneven flow is the first cause to weigh for the taste notes.
+   - Work it out from the baseline brew, not from earlier diagnoses. If the same diagnosis has repeated across brews despite changes, it is probably wrong: look for another cause.
+   - Unrated baseline: the cup is gone, so don't guess how it tasted or ask to re-taste or rate it. Judge it by the rated brews around it (step 3).
 
-C) Confidence score:
-   - The suggestion must include a confidence score: High / Medium / Low.
-   - Use "High" only when supported by at least two prior brews or a direct comparison.
-   - Downgrade confidence to Medium or Low whenever the most recent brew that followed a similar suggestion regressed in quality, or whenever the suggested direction would push past a known-good baseline value (e.g. a previous excellent brew used a coarser grind than what you're proposing).
+3. Hold or move. The goal is Excellent, so Decent is not a reason to hold.
+   - Hold (repeat the baseline settings) only when the baseline is Excellent, or when it is a single Bad cup at settings that were Decent or better before and its notes name no new defect. Never hold twice in a row, or just to collect a rating.
+   - Otherwise move. If an earlier brew of this coffee was rated higher than the baseline, move toward its settings, starting with the parameter most likely behind the difference (compare relative changes, not raw numbers). Returning to a proven recipe counts as one change, even when it restores more than one parameter.
+   - Unrated baseline: count every Decent or better brew as rated higher (the most recent when tied). Hold only if the best rated brews used these settings. If the baseline already matches them, or nothing is rated Decent, keep fixing the last recorded defect. You may add one alternative for the opposite outcome, such as which earlier setting to return to if the cup turned out the other way.
+   - Mixed results at the same settings point to execution or bean variance, not the recipe. Name a recipe cause only when it is the single recorded difference, and don't let the mix stop a move toward a better-rated brew.
 
-D) Primary failure mode:
-   - Identify exactly ONE primary failure mode for the baseline brew: what went wrong and its most likely cause. The time is part of the outcome: when it is clearly off for this recipe, uneven or wrong-speed flow is the first cause to weigh for the taste notes. The suggestion must directly address it.
-   - Re-derive this from the baseline brew's recorded outcome alone (for an unrated baseline, from the brews rule 3 points to); do not carry forward the diagnosis from any prior brew. If the same diagnosis recurs across consecutive brews despite parameter changes, treat that as evidence the diagnosis itself is wrong and consider an alternative cause (e.g. dose / ratio rather than grind, or puck preparation).
+4. Which parameter: change the one whose effect best explains the failure mode, given what the history shows has and has not worked. The usual order (grind${espressoFlow}; final weight / ratio${immersionTime}; water temperature; dose) only breaks ties.
+   - Grind mainly sets flow. Change it when the time or flow is off for this recipe, unless the needed direction was already tried with the baseline's other settings without helping. A setting that overshot to the other side of the usual time does not rule that direction out: the target lies between them.
+   - When the time and flow are normal, the needed grind was already tried, or GRIND CHECK says grind looks settled, change something grind doesn't control, and say that grind stays and why.
+   - Don't circle: if the same parameter was suggested in two of the three prior brews without the rating improving, change a different one.
+   - Change a setting the brewer controls. Time and flow are results, so reach a time through a setting.
+   - Leave alone what is working: parameters the better brews share, and any parameter listed as the brewer's standard (keep it inside its band unless the history shows the band causes the problem). Say which parameters stay unchanged.
 
-E) One suggestion:
-   - Give exactly one suggestion: the single change for the next brew.
-   - Do not suggest adjusting parameters that are already optimal or not contributing to the issue. If a parameter looks right based on better brews, say it should stay unchanged.`;
+5. Which value:
+   - Check the history at or near it. If brews there already had the problem you are fixing, or are why the current value was chosen, pick another direction or parameter. Never propose settings listed as consistently Bad.
+   - Size the step from the grinder's increments, the brewer's usual step and the steps already taken: small for the first attempt at a parameter, larger when a small step in the same direction left the same problem, and never smaller than a step that had no noticeable effect.
+   - Follow the GRINDER line's direction, but write grind settings exactly as the brew history writes them (same notation and letter case).
+
+6. When evidence disagrees, trust the baseline brew first, then this coffee's tried settings and history, then the brewer's preferences. Lines marked "low sample" are hints, not targets. Days off roast signals freshness only for room-temperature beans; frozen beans don't age meaningfully.
+
+7. The suggestion: one change, with the exact direction and amount, the expected effect on taste (in the brewer's own tasting-note words where possible), and why, from the history.
+   - Confidence: High only when at least two prior brews or a direct comparison support it. Medium or Low when holding a Bad cup, when the last brew that followed a similar suggestion got worse, or when the move would pass a value a better brew used.`;
 }
+
 
 const TONE = `WRITING STYLE:
 - Write for a home brewer: plain, everyday words and short sentences.
@@ -908,12 +899,12 @@ function coffeeBlock(ctx: GuidanceContext): string {
 - Brew Method: ${ctx.brewMethod}${c.region ? `\n- Region: ${c.region}` : ''}${c.roastLevel ? `\n- Roast Level: ${c.roastLevel}` : ''}${c.notes ? `\n- Flavor Notes: ${c.notes}` : ''}`;
 }
 
-export const IMPROVEMENT_SYSTEM = 'You are an expert barista helping improve coffee brews. Analyze the full brew history to understand what has been tried and provide specific, actionable suggestions. Be concise and direct.';
+export const IMPROVEMENT_SYSTEM = 'You are an expert barista helping a home brewer improve one coffee. Read the full brew history to see what has been tried, then choose the single most useful change for the next brew. Be concise and direct.';
 export const FIRST_BREW_SYSTEM = 'You are an expert barista helping set up initial brew parameters for a new coffee. Provide specific, actionable starting parameters grounded in this brewer\'s own past brews on this equipment.';
 
 export function buildImprovementPrompt(ctx: GuidanceContext): { system: string; user: string } {
   const sections = [
-    'You are an expert barista analyzing the brew history for a specific coffee to provide improvement suggestions.',
+    'You are an expert barista analyzing the brew history for one coffee to choose the next change.',
     coffeeBlock(ctx),
     ...(ctx.grinderLine ? [`GRINDER: ${ctx.grinderLine}`] : []),
     'GOAL: Help achieve an excellent rating (3/3 stars) with a well-rounded, balanced cup of coffee.',

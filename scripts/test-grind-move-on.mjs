@@ -145,7 +145,8 @@ function caseData(c) {
   const ctx = NEW.assembleGuidanceContext(c.input);
   const user = NEW.buildImprovementPrompt(ctx).user;
   // Data sections only: everything before the rules.
-  return user.slice(0, user.indexOf("IMPORTANT CONSIDERATIONS")).trim();
+  const end = ["HOW TO DECIDE", "IMPORTANT CONSIDERATIONS"].map((m) => user.indexOf(m)).find((i) => i >= 0) ?? user.length;
+  return user.slice(0, end).trim();
 }
 
 async function judge(c, results) {

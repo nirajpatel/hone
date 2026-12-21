@@ -236,3 +236,9 @@ A stronger "grind is the most direct control of flow" sentence was tried and dro
 Most fast or slow shots that still get a non-grind change are 1–3s outside the range, Excellent cups being repeated, or pour overs where earlier grind changes didn't move the time; the judge rates those choices good. Closed-loop "reached best" stays 3–4 of 9 for every version since most misses are proposals off your brewed map (Colombia reaches an Excellent cup at approximate settings, which isn't counted). Pre-tonight production reached 1 of 9.
 
 Prompt size: rules +1.3k characters over the October prompt; median prompt about 3,230 tokens vs 2,690.
+
+### 8d. Rules cleanup
+
+The two rule lists ("Important considerations" 1–9 and "Additional rules" A–E, which pointed at each other) are now one list, "How to decide", in the order the model works: the brew to improve, what went wrong, hold or move, which parameter, which value, weighing evidence, writing the suggestion. Duplicates were merged (step size was in three places, "keep what works" in two, "don't infer causes" in two), plurals left over from 1–3 suggestions were fixed, the last hard-coded grind number was removed, the brewer-preferences label now says what each line covers, and a one-value band prints as one value. Rules are 31% shorter (4.8k vs 6.9k characters). No rule changed in substance.
+
+Check, 30 most recent brews, gpt-6.2-sol, read by hand: 24 same choice, 1 better (an Excellent baseline now repeats instead of nudging yield), 5 different but equally supported, 0 worse.
