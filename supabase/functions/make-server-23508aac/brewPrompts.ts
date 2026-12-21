@@ -9,11 +9,13 @@
 // Models
 // ---------------------------------------------------------------------------
 
-// Guidance and bag scans (docs/ai-analysis/prompt-eval-v2.md). Lookups stay on gpt-5.4 with
-// reasoning 'none': same answers, about half the wait. The Sol models reject 'none'.
+// Guidance, bag scans and web lookups (docs/ai-analysis/prompt-eval-v2.md). Lookups run at low
+// reasoning (the Sol models reject 'none'): on 12 lookups gpt-6.2-sol matched gpt-5.4 at 'none' in
+// answers and speed (median 6.6s vs 6.5s) and said UNKNOWN where gpt-5.4 guessed.
 // Failed calls retry once on the same model.
 export const MODEL = 'gpt-6.2-sol';
-export const LOOKUP_MODEL = 'gpt-5.4';
+export const LOOKUP_MODEL = 'gpt-6.2-sol';
+export const LOOKUP_EFFORT: ReasoningEffort = 'low';
 
 export type ReasoningEffort = 'none' | 'low' | 'medium' | 'high';
 

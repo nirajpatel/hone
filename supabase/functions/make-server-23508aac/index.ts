@@ -8,7 +8,7 @@ import * as lamarzocco from './lamarzocco.ts';
 import { formatBrewForPrompt, supportsStages } from './brewMethods.ts';
 import { migrateExtractionToBrew, cleanupOldExtractions } from './migrate-extraction-to-brew.ts';
 import * as prompts from './brewPrompts.ts';
-import { LOOKUP_MODEL, MODEL } from './brewPrompts.ts';
+import { LOOKUP_EFFORT, LOOKUP_MODEL, MODEL } from './brewPrompts.ts';
 
 declare const EdgeRuntime: { waitUntil(promise: Promise<unknown>): void } | undefined;
 
@@ -1446,8 +1446,7 @@ Do not include any other text after the JSON block.`;
             content: prompt,
           },
         ],
-        // 'low' loops through 10+ searches (~70s); 'none' answers in ~5s.
-        reasoning: { effort: 'none' },
+        reasoning: { effort: LOOKUP_EFFORT },
         tools: [{ type: "web_search" }],
       });
     } catch (fetchError) {
