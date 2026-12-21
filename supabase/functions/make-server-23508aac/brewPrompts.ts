@@ -10,9 +10,9 @@
 // ---------------------------------------------------------------------------
 
 // Guidance and bag scans (docs/ai-analysis/prompt-eval-v2.md). Lookups stay on gpt-5.4 with
-// reasoning 'none': same answers, about half the wait. gpt-6.1-sol rejects 'none'.
+// reasoning 'none': same answers, about half the wait. The Sol models reject 'none'.
 // Failed calls retry once on the same model.
-export const MODEL = 'gpt-6.1-sol';
+export const MODEL = 'gpt-6.2-sol';
 export const LOOKUP_MODEL = 'gpt-5.4';
 
 export type ReasoningEffort = 'none' | 'low' | 'medium' | 'high';
@@ -154,8 +154,8 @@ function formatTime(seconds: unknown, method: string): string {
   const s = num(seconds);
   if (!Number.isFinite(s)) return 'time n/a';
   if (method === 'espresso') return `${Math.round(s)}s`;
-  const m = Math.floor(s / 60);
-  return `${m}:${String(Math.round(s % 60)).padStart(2, '0')}`;
+  const total = Math.round(s);
+  return `${Math.floor(total / 60)}:${String(total % 60).padStart(2, '0')}`;
 }
 
 function formatRatio(r: number): string {
@@ -470,6 +470,132 @@ export function buildSettingsLedger(args: {
 }
 
 // ---------------------------------------------------------------------------
+// Grind check (improvement)
+// ---------------------------------------------------------------------------
+
+const GRIND_PATH_LIMIT = 8;
+
+export interface GrindCheck {
+  lines: string[];
+  settled: boolean;
+  reasons: string[];
+}
+
+/**
+ * Facts about grind for this coffee on the baseline's setup, so the model can tell when grind
+ * is no longer the parameter to move: the recent grind path, back-and-forth moves, grinds already
+ * tried next to the baseline with its other settings, and whether the time is in the usual range.
+ */
+export function buildGrindCheck(args: {
+  coffeeBrews: Brew[];
+  householdBrews: Brew[];
+  method: string;
+  baseline: Brew;
+  brewerUserId: string;
+}): GrindCheck | null {
+  const { method, baseline } = args;
+  const equipment = equipmentOf(baseline);
+  const base = grindNum(baseline);
+  if (!Number.isFinite(base)) return null;
+  const grinderGrinds = args.householdBrews
+    .filter((b) => onSameGrinder(b, equipment))
+    .map(grindNum)
+    .filter(Number.isFinite);
+  if (grinderGrinds.length < 2) return null;
+  // Same tolerance as the tried-settings ledger: grinds this close count as the same setting.
+  const tol = Math.max(0.05 * (Math.max(...grinderGrinds) - Math.min(...grinderGrinds)), 0.05);
+  const ratioTol = method === 'espresso' ? 0.1 : 0.5;
+  const baseTime = new Date(baseline.createdAt).getTime();
+
+  const path = args.coffeeBrews
+    .filter((b) => onSameEquipment(b, equipment) && Number.isFinite(grindNum(b)) && new Date(b.createdAt).getTime() <= baseTime)
+    .sort(byOldest)
+    .slice(-GRIND_PATH_LIMIT);
+  if (path.length < 2) return null;
+
+  const lines: string[] = [];
+  const reasons: string[] = [];
+  const short = (b: Brew) => `${b.grindSetting} (${qualityLabel(b.quality)}, ${formatTime(b.brewTime, method)})`;
+  lines.push(`Grind path, oldest to newest: ${path.map(short).join(' → ')}`);
+
+  // Back-and-forth: direction changes among the actual grind moves.
+  const moves = path.slice(1).map((b, i) => grindNum(b) - grindNum(path[i])).filter((d) => Math.abs(d) > 1e-9);
+  let flips = 0;
+  for (let i = 1; i < moves.length; i++) if (Math.sign(moves[i]) !== Math.sign(moves[i - 1])) flips++;
+  if (flips >= 2) reasons.push(`grind has changed direction ${flips} times`);
+
+  // Narrow band without the rating improving.
+  const recent = path.slice(-4);
+  if (recent.length >= 4) {
+    const gs = recent.map(grindNum);
+    const spread = Math.max(...gs) - Math.min(...gs);
+    const rated = recent.filter((b) => b.quality);
+    const improved = rated.length >= 2 && (rated[rated.length - 1].quality ?? 0) > (rated[0].quality ?? 0);
+    if (spread <= 2 * tol + 1e-9 && !improved && !recent.some((b) => b.quality === 3)) {
+      reasons.push(`the last ${recent.length} brews stayed within ${round(spread, 2)} on the dial without the rating improving`);
+    }
+  }
+
+  // Neighbours: grinds tried just finer or coarser than the baseline with its other settings.
+  const sameOther = (b: Brew) => {
+    const t1 = num(b.waterTemp);
+    const t2 = num(baseline.waterTemp);
+    return (
+      Math.abs(num(b.dosage) - num(baseline.dosage)) <= 0.02 * num(baseline.dosage) + 1e-9 &&
+      Math.abs(brewRatio(b) - brewRatio(baseline)) <= ratioTol + 1e-9 &&
+      (!Number.isFinite(t1) || !Number.isFinite(t2) || Math.abs(t1 - t2) <= 2) &&
+      isFrozen(b) === isFrozen(baseline)
+    );
+  };
+  const others = args.coffeeBrews.filter(
+    (b) => b.id !== baseline.id && b.quality && onSameEquipment(b, equipment) && Number.isFinite(grindNum(b)) && new Date(b.createdAt).getTime() <= baseTime && sameOther(b),
+  );
+  const baseQ = baseline.quality ?? 0;
+  const sides: Array<{ label: string; brews: Brew[] }> = [
+    { label: 'Higher settings', brews: others.filter((b) => grindNum(b) > base + 1e-9 && grindNum(b) - base <= 3 * tol + 1e-9) },
+    { label: 'Lower settings', brews: others.filter((b) => grindNum(b) < base - 1e-9 && base - grindNum(b) <= 3 * tol + 1e-9) },
+  ];
+  let triedNotBetter = 0;
+  for (const side of sides) {
+    if (!side.brews.length) continue;
+    const best = Math.max(...side.brews.map((b) => b.quality ?? 0));
+    const list = side.brews.sort(byNewest).slice(0, 3).map((b) => `${b.grindSetting} on ${formatBrewDate(b, false)} (${qualityLabel(b.quality)}, ${formatTime(b.brewTime, method)})`).join('; ');
+    const better = baseQ ? best > baseQ : best === 3;
+    if (!better) triedNotBetter++;
+    lines.push(`${side.label} than the baseline's ${baseline.grindSetting}, with its dose, ratio and temperature: ${list}${better ? '' : ' (not better than the baseline)'}`);
+  }
+  if (triedNotBetter === 2) reasons.push('grinds on both sides of the baseline were tried with its other settings and were not better');
+
+  // Best brew of this coffee at about this grind.
+  const best = others.filter((b) => b.quality === 3).sort(byNewest)[0];
+  if (best && Math.abs(grindNum(best) - base) <= tol + 1e-9) reasons.push(`an Excellent brew on ${formatBrewDate(best, false)} used about this grind`);
+
+  // Time against the brewer's good brews at a similar ratio (yield changes time as much as grind).
+  const ratioBand = method === 'espresso' ? 0.25 : 1;
+  const goodTimes = args.householdBrews
+    .filter((b) => b.userId === args.brewerUserId && b.brewMethod === method && (b.quality ?? 0) >= 2 && onSameBrewer(b, equipment))
+    .filter((b) => Math.abs(brewRatio(b) - brewRatio(baseline)) <= ratioBand)
+    .sort(byNewest)
+    .slice(0, PROFILE_WINDOW)
+    .map((b) => num(b.brewTime))
+    .filter(Number.isFinite)
+    .sort((a, b) => a - b);
+  const t = num(baseline.brewTime);
+  if (goodTimes.length >= 5 && Number.isFinite(t)) {
+    const lo = quantile(goodTimes, 0.25);
+    const hi = quantile(goodTimes, 0.75);
+    const where = t < lo ? 'faster than' : t > hi ? 'slower than' : 'inside';
+    lines.push(`Baseline time ${formatTime(t, method)} is ${where} the brewer's usual range for good brews at a similar ratio (${formatTime(lo, method)}–${formatTime(hi, method)}, ${goodTimes.length} brews).`);
+  } else if (Number.isFinite(t)) {
+    lines.push(`Too few good brews at a similar ratio (${formatRatio(brewRatio(baseline))}) to say whether ${formatTime(t, method)} is fast or slow.`);
+  }
+
+  const settled = reasons.length > 0;
+  lines.push(settled ? `Grind looks settled: ${reasons.join('; ')}.` : 'Grind is not settled yet.');
+  return { lines, settled, reasons };
+}
+
+// ---------------------------------------------------------------------------
 // Grinder history (first brew)
 // ---------------------------------------------------------------------------
 
@@ -565,6 +691,7 @@ export interface GuidanceContext {
   profileLabel: string;
   grinderHistory: string[];
   grinderLine: string | null;
+  grindCheck: string[];
 }
 
 export function assembleGuidanceContext(input: GuidanceInput): GuidanceContext {
@@ -603,7 +730,7 @@ export function assembleGuidanceContext(input: GuidanceInput): GuidanceContext {
       method: brewMethod,
       equipment,
     });
-    return { mode, coffee, brewMethod, baseline: null, equipment, historyRows: [], historyBrews: [], ledger: [], profileLines, profileLabel, grinderHistory, grinderLine };
+    return { mode, coffee, brewMethod, baseline: null, equipment, historyRows: [], historyBrews: [], ledger: [], profileLines, profileLabel, grinderHistory, grinderLine, grindCheck: [] };
   }
 
   const limit = input.historyLimit ?? HISTORY_LIMIT;
@@ -616,7 +743,8 @@ export function assembleGuidanceContext(input: GuidanceInput): GuidanceContext {
   const chronological = [...coffeeBrews].sort(byOldest);
   const guidanceBefore = new Map<string, string>();
   chronological.forEach((b, i) => {
-    const action = chronological[i - 1]?.suggestion?.concise?.action;
+    const prev = chronological[i - 1]?.suggestion as { concise?: { action?: string }; full?: { suggestions?: Array<{ action?: string }> } } | undefined;
+    const action = prev?.full?.suggestions?.[0]?.action || prev?.concise?.action;
     if (action) guidanceBefore.set(b.id, action);
   });
 
@@ -645,7 +773,15 @@ export function assembleGuidanceContext(input: GuidanceInput): GuidanceContext {
     doseBand: doseBandMatch ? +doseBandMatch[2] - +doseBandMatch[1] : undefined,
   });
 
-  return { mode, coffee, brewMethod, baseline, equipment, historyRows, historyBrews: picked, ledger, profileLines, profileLabel, grinderHistory: [], grinderLine };
+  const grindCheck = buildGrindCheck({
+    coffeeBrews,
+    householdBrews: input.householdBrews,
+    method: brewMethod,
+    baseline: baseline!,
+    brewerUserId,
+  });
+
+  return { mode, coffee, brewMethod, baseline, equipment, historyRows, historyBrews: picked, ledger, profileLines, profileLabel, grinderHistory: [], grinderLine, grindCheck: grindCheck?.lines ?? [] };
 }
 
 // ---------------------------------------------------------------------------
@@ -654,20 +790,20 @@ export function assembleGuidanceContext(input: GuidanceInput): GuidanceContext {
 
 export function buildBrewRules(brewMethod: string): string {
   const espressoFlow = brewMethod === 'espresso'
-    ? `\n   - Flow behavior / puck preparation (if flow issues indicate channeling, address distribution, tamping, or pre-infusion before changing core parameters)`
+    ? ', or puck preparation first when the notes point to channeling'
     : '';
-  const immersionTime = brewMethod === 'immersion' ? `\n   - Steep time` : '';
+  const immersionTime = brewMethod === 'immersion' ? '; Steep time' : '';
 
   return `
 IMPORTANT CONSIDERATIONS:
 1. Focus on the BASELINE BREW (marked ⭐ BASELINE): Your suggestions should specifically address how to improve THIS brew. Use the brew history to understand what has been tried.
-2. Equipment: Consider grinder scale direction (some use lower numbers for finer, others higher), sensitivity (stepless grinders like Niche Zero are highly sensitive ~0.5 adjustments, stepped grinders need 2-3 step adjustments), and brewer characteristics when making suggestions. When a GRINDER line is given, follow its direction and setting format, but write grind settings exactly the way the brew history writes them (same notation and letter case).
+2. Equipment: Consider grinder scale direction (some use lower numbers for finer, others higher), how fine its steps are, and brewer characteristics when making suggestions. Size steps from the grinder's own increments and the steps already taken in the history. When a GRINDER line is given, follow its direction and setting format, but write grind settings exactly the way the brew history writes them (same notation and letter case).
 3. Hold or move (decide this first; the goal is Excellent, so Decent is not a reason to hold):
    - Hold (repeat the baseline settings) only when the baseline is Excellent, or when it is a single Bad cup at settings that were Decent or better before (similar grind, dose, ratio and time) and its notes name no new defect; then use Medium or Low confidence and don't do it twice in a row. Never hold just to re-taste or collect a rating.
-   - Move toward better brews: if an earlier brew of this coffee was rated higher than the baseline, the first suggestion moves toward that brew's settings, starting with the parameter that differs most. Reverting to a proven setting is not repetition. Say which parameters stay unchanged because the best brews share them.
+   - Move toward better brews: if an earlier brew of this coffee was rated higher than the baseline, the suggestion moves toward that brew's settings, starting with the parameter most likely behind the difference (compare relative changes, not raw numbers). Going back to a proven recipe counts as one change even when it restores more than one parameter. Reverting to a proven setting is not repetition. Say which parameters stay unchanged because the best brews share them.
    - Unrated baseline: the cup is gone, so never ask to re-taste or rate it, and don't guess how it tasted. Count every Decent or better brew as rated higher (the most recent one when tied): hold only if the best rated brews used these settings; otherwise move toward the best as above. If the baseline already matches it, or nothing is rated Decent, keep fixing the last recorded defect. You may add one alternative for a different outcome (e.g. "if it turned bitter instead, go back to 5.2").
    - Mixed outcomes at the same settings mean execution or bean variance: name a recipe cause only when it is the single recorded difference, and don't treat the mix as a reason to hold when a better-rated brew used different settings. Never propose settings listed as consistently Bad.
-   - No repeated small steps: if the same parameter and direction was suggested in any of the three prior brews without improvement, escalate (~2× the prior step) and say why, or switch to another parameter from the decision hierarchy.
+   - No circling: if the same parameter was suggested in two of the three prior brews (either direction) without the rating improving, change a different parameter. Escalate the step (~2× the prior step) only when the same direction was tried once with a small step and the notes still name the same flow defect.
 4. NO BREW IDs: Do not reference brew numbers (like "Brew #1" or "#3") in your response. When referring to previous brews, use descriptive terms like "previous attempts", "an earlier excellent brew", etc. The user does not have access to brew numbers.
 5. Baseline Brew Terminology: When referring to the baseline brew in your summary or suggestions, always use the term "baseline brew". This brew is the starting point for improvement suggestions.
 6. Do not infer causes that are not supported by recorded data.
@@ -676,29 +812,30 @@ IMPORTANT CONSIDERATIONS:
 9. Keep any parameter listed as the brewer's standard inside its band unless history shows the band causes the problem.
 
 ADDITIONAL RULES TO FOLLOW:
-A) Decision hierarchy (use this order unless rule 3 or the history points elsewhere; default to small steps for the first attempt at a parameter, then escalate per rule 3):
-   - Grind setting${espressoFlow}
-   - Final weight / ratio${immersionTime}
-   - Water temperature
-   - Dose
+A) Choose the ONE change for the next brew:
+   - Change the parameter whose effect best explains the baseline's recorded outcome, given what the history shows has and has not worked. The usual order (grind${espressoFlow}; final weight / ratio${immersionTime}; water temperature; dose) only breaks ties.
+   - Grind mainly sets flow. Change it when the time or flow is off for this recipe and the needed direction has not already been tried with the baseline's other settings without helping.
+   - When the time and flow are normal for this recipe, when the needed grind was already tried, or when GRIND CHECK shows grind is settled, the problem lies in something grind does not control: change a parameter that does, and say that grind stays and why.
+   - The change must be a setting the brewer controls directly. Brew time and flow are results of the settings, so reach a time through a setting rather than asking for the time itself.
+   - Before settling on a value, check what the history shows at or near it: if brews there already had the problem you are fixing, or are why the current value was chosen, pick another direction or parameter.
+   - Make the step big enough to taste a difference: small for the first attempt at a parameter, then larger per rule 3, and never smaller than the steps the history shows had no noticeable effect.
 
 B) Require directional reasoning (no vague advice):
-   - Each suggestion must specify the exact direction and a small magnitude that fits the grinder/equipment (example: "Grind finer by ~0.3–0.5 on Niche Zero").
-   - Each suggestion must include the expected taste/texture impact in the brewer's own tasting-note words where possible (example: "should fix the lack of sweetness").
+   - The suggestion must specify the exact direction and a magnitude that fits the equipment.
+   - It must include the expected taste/texture impact, in the brewer's own tasting-note words where possible.
 
 C) Confidence score:
-   - Every suggestion must include a confidence score: High / Medium / Low.
+   - The suggestion must include a confidence score: High / Medium / Low.
    - Use "High" only when supported by at least two prior brews or a direct comparison.
    - Downgrade confidence to Medium or Low whenever the most recent brew that followed a similar suggestion regressed in quality, or whenever the suggested direction would push past a known-good baseline value (e.g. a previous excellent brew used a coarser grind than what you're proposing).
 
 D) Primary failure mode:
-   - Identify exactly ONE primary failure mode for the baseline brew (e.g., "under-extracted due to fast flow" or "over-extracted due to excessive yield"). All suggestions must directly address it.
+   - Identify exactly ONE primary failure mode for the baseline brew: what went wrong and its most likely cause. The suggestion must directly address it.
    - Re-derive this from the baseline brew's recorded outcome alone (for an unrated baseline, from the brews rule 3 points to); do not carry forward the diagnosis from any prior brew. If the same diagnosis recurs across consecutive brews despite parameter changes, treat that as evidence the diagnosis itself is wrong and consider an alternative cause (e.g. dose / ratio rather than grind, or puck preparation).
 
-E) Quality over quantity:
-   - If fewer than three high-quality, non-redundant suggestions exist, provide fewer.
-   - It is acceptable to provide only 1-2 suggestions if those are the most impactful.
-   - Do not suggest adjusting parameters that are already optimal or not contributing to the issue.`;
+E) One suggestion:
+   - Give exactly one suggestion: the single change for the next brew.
+   - Do not suggest adjusting parameters that are already optimal or not contributing to the issue. If a parameter looks right based on better brews, say it should stay unchanged.`;
 }
 
 const TONE = `WRITING STYLE:
@@ -729,6 +866,9 @@ export function buildImprovementPrompt(ctx: GuidanceContext): { system: string; 
   ];
   if (ctx.ledger.length) {
     sections.push(`TRIED SETTINGS (this coffee on this setup, near-identical settings grouped):\n${ctx.ledger.map((c) => c.line).join('\n')}`);
+  }
+  if (ctx.grindCheck.length) {
+    sections.push(`GRIND CHECK (this coffee on the baseline's setup):\n${ctx.grindCheck.map((l) => `- ${l}`).join('\n')}`);
   }
   if (ctx.profileLines.length) {
     sections.push(`BREWER PREFERENCES (${ctx.profileLabel}):\n${ctx.profileLines.map((l) => `- ${l}`).join('\n')}`);
@@ -798,14 +938,14 @@ export const IMPROVEMENT_SCHEMA = {
       additionalProperties: false,
       required: ['goal', 'action', 'confidence'],
       properties: {
-        goal: { type: 'string', description: "Exactly 2-3 words: the goal of the first suggestion, e.g. 'Reduce sourness', 'Increase body', 'Fix channeling'." },
-        action: { type: 'string', description: "Exactly 2-4 words: the first suggestion's action without magnitude, e.g. 'Grind finer', 'Increase temperature', 'Reduce final weight'." },
-        confidence: { ...CONFIDENCE, description: "Same as the first suggestion's confidence." },
+        goal: { type: 'string', description: "Exactly 2-3 words: the goal of the suggestion, e.g. 'Reduce sourness', 'Increase body', 'Fix channeling'." },
+        action: { type: 'string', description: "Exactly 2-4 words: the suggestion's action without magnitude, e.g. 'Grind finer', 'Increase temperature', 'Reduce final weight'." },
+        confidence: { ...CONFIDENCE, description: "Same as the suggestion's confidence." },
       },
     },
     suggestions: {
       type: 'array',
-      description: '1-3 high-quality, non-redundant suggestions ordered by importance; the first is the highest-impact change. Each follows Action → Expected effect → Why it matters (from history).',
+      description: 'Exactly one suggestion: the single change for the next brew. It follows Action → Expected effect → Why it matters (from history).',
       items: {
         type: 'object',
         additionalProperties: false,
@@ -860,12 +1000,12 @@ export interface ImprovementResult {
   full: { summary: string; primaryIssue: string; suggestions: any[] };
 }
 
-/** Validate and normalize improvement output. Keeps the model's suggestion order. */
+/** Validate and normalize improvement output. One suggestion per brew; extras are dropped. */
 export function normalizeImprovement(parsed: any): ImprovementResult | null {
   if (!parsed?.summary || !parsed?.primaryIssue || !Array.isArray(parsed.suggestions) || parsed.suggestions.length === 0) {
     return null;
   }
-  const suggestions = parsed.suggestions.slice(0, 3);
+  const suggestions = parsed.suggestions.slice(0, 1);
   const first = suggestions[0];
   const concise = parsed.concise?.goal && parsed.concise?.action
     ? { goal: parsed.concise.goal, action: parsed.concise.action, confidence: first.confidence }

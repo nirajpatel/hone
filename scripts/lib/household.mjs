@@ -130,6 +130,9 @@ export async function generateGrinderProfile(P, name, model = P.MODEL) {
 export const PRICING = {
   "gpt-5.4": [1.25, 10],
   "gpt-6.1-sol": [2, 10],
+  "gpt-6.2-sol": [2, 10],
+  "gpt-6.2-astra": [8, 40],
+  "gpt-6.3-astra": [8, 40],
   "gpt-6-astra": [10, 50],
   "gpt-6-luna": [0.1, 0.5],
 };

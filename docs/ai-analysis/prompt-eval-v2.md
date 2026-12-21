@@ -161,3 +161,53 @@ node scripts/test-hold-or-move.mjs --label after
 node scripts/test-first-brew.mjs --arms old:gpt-5.4,new:gpt-6.1-sol   # --out tmp/x.md to keep the saved report
 node scripts/test-bag-extraction.mjs --models gpt-5.4,gpt-6.1-sol
 ```
+
+## 8. One change per brew, and moving off grind
+
+After the October switch to gpt-6.1-sol, every guidance had one suggestion (the eval showed it too: 80/80), and with the decision order putting grind first, that one suggestion kept being grind. Kindred went 22 → 21.75 → 21.6 → 21.75 → 21.5 → 21.25 with Decent cups throughout, and The OG bounced inside half a point. Nothing in the prompt said when grind was done.
+
+Changes:
+- **One suggestion on purpose.** The schema and rules now ask for exactly one change. Going back to a proven recipe counts as one change.
+- **GRIND CHECK**, built on the server for the baseline's setup: the recent grind path with ratings and times, grinds already tried just above and below the baseline with its dose, ratio and temperature, and the baseline time against the brewer's usual range for good brews. It says grind "looks settled" when grind changed direction twice, the last 4 brews stayed within 2 ledger tolerances without the rating improving, both sides were tried and weren't better, or an Excellent brew used about this grind.
+- **Rule A** picks the parameter most likely holding back quality, and leaves grind alone when grind isn't the likely limiter (time in range, notes about strength or balance), the next grind was already tried with these settings, or grind looks settled.
+- **No circling:** the same parameter suggested in two of the last three brews without improvement means change a different one.
+- History rows show the previous suggestion with its step size ("Grind finer from 21.75 to 21.5"), not just "Grind finer".
+
+`scripts/test-grind-move-on.mjs`, 171 brews from 2026 (89 settled, 42 flow off, 40 open), medium effort:
+
+| Arm | Grind when settled ↓ | Grind when flow off | Repeats prior parameter ↓ | Median s | $/call |
+|---|---|---|---|---|---|
+| Stored production guidance | 55% | 75% | 45% | | |
+| head prompt, gpt-6.1-sol | 49% | 60% | 32% | 14.5 | 0.011 |
+| new prompt, gpt-6.1-sol | 4% | 57% | 20% | 12.6 | 0.012 |
+| new prompt, gpt-6.2-sol | 9% | 43% | 21% | 5.3 | 0.010 |
+| new prompt, gpt-6.2-astra | 3% | 62% | 28% | 4.1 | 0.035 |
+| new prompt, gpt-6.3-astra | 7% | 64% | 22% | 4.5 | 0.033 |
+
+- The prompt change does the work on every model. Freed from grind, the Sols lean on temperature and the Astras on final weight.
+- gpt-6.2-sol is 2.4× faster than 6.1 Sol at the same price, but moves grind least when flow is actually off (fast San Jerónimo shots got yield or temperature changes).
+- The Astras move grind most when it should move (San Jerónimo at 24s: "finer from 18.5 to 18"), and are fastest, at about 3× the cost per call.
+- Remaining misses: gpt-6.1-sol and 6.3-astra sometimes tweak an Excellent baseline instead of holding (Suica 3.0).
+
+### 8b. Principles over examples, tuned on gpt-6.2-sol
+
+Hitting a grind-count target isn't the goal: "flow off" compared time against all good brews, so 44 g San Jerónimo shots looked fast next to 30 g ones. GRIND CHECK now compares time with good brews at a similar ratio (or says there are too few), and states facts only; the rules decide what to do.
+
+Rule A was rewritten as principles, with no taste-to-setting pairings or named grinders:
+- change the parameter whose effect best explains the recorded outcome; the usual order only breaks ties
+- grind mainly sets flow: change it when time or flow is off for the recipe and that direction hasn't already failed with these settings; otherwise change what grind doesn't control
+- the change is a setting the brewer controls (time is a result)
+- check the history at the proposed value: don't move to where the problem already showed up
+- steps big enough to taste, never smaller than steps that already did nothing
+
+Scored by a blind judge (`--judge`: gpt-6.3-astra, high effort, rubric in its own words, candidates shuffled and unlabeled), 171 cases:
+
+| Arm | Judge good | Judge poor ↓ | Score /2 | Median s |
+|---|---|---|---|---|
+| Production prompt, gpt-6.1-sol | 44% | 37% | 1.07 | 14.6 |
+| v1 (section 8), gpt-6.2-sol | 68% | 5% | 1.63 | 5.2 |
+| v2 principles, gpt-6.2-sol | 71–75% | 4–6% | 1.65–1.72 | 5.8 |
+| v3 principles + setting/history/step, gpt-6.2-sol | 80% | 2% | 1.77 | 6.1 |
+| v3, gpt-6.1-sol | 72% | 6% | 1.66 | 13.9 |
+
+Run-to-run noise on the same arm is about ±0.07. On v3, gpt-6.2-sol beats 6.1 Sol at the same price and 2.3× the speed. The four remaining poor ratings are judgment calls (step size on temperature, a ratio the judge tied to older sour cups).

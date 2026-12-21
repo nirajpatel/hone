@@ -159,18 +159,20 @@ export function FormattedAISuggestions({ suggestions }: { suggestions: string | 
       {/* Suggestions List */}
       {data.suggestions && data.suggestions.length > 0 && (
         <div className="space-y-3 pt-2">
-          <p className="text-sm font-medium text-gray-900">Suggestions</p>
+          <p className="text-sm font-medium text-gray-900">{data.suggestions.length === 1 ? 'Next change' : 'Suggestions'}</p>
           
           {/* Instruction Line */}
-          <p className="text-sm text-gray-900">
-            Try these in order, changing only one variable at a time so you can learn what works.
-          </p>
+          {data.suggestions.length > 1 && (
+            <p className="text-sm text-gray-900">
+              Try these in order, changing only one variable at a time so you can learn what works.
+            </p>
+          )}
           
           {data.suggestions.map((suggestion, index) => (
             <div key={index} className="space-y-1">
               <div className="flex items-start justify-between gap-2">
                 <p className="text-sm text-gray-900 flex-1">
-                  <span className="font-medium">{index + 1}. {suggestion.parameter}</span>
+                  <span className="font-medium">{data.suggestions.length > 1 ? `${index + 1}. ` : ''}{suggestion.parameter}</span>
                 </p>
                 {suggestion.confidence && (
                   <div className="flex items-center gap-1.5 flex-shrink-0">
