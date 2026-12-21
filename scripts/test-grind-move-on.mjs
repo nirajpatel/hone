@@ -70,7 +70,7 @@ for (const b of hh.householdBrews) {
   const ctx = NEW.assembleGuidanceContext(input);
   if (!ctx.grindCheck.length) continue;
   const settled = ctx.grindCheck.some((l) => l.startsWith("Grind looks settled"));
-  const flowOff = !settled && ctx.grindCheck.some((l) => /is (faster|slower) than the brewer's usual range/.test(l));
+  const flowOff = !settled && ctx.grindCheck.some((l) => /is (\d+s )?(faster|slower) than the brewer's usual range/.test(l));
   const prior = householdBrews
     .filter((x) => sameCoffeeIds.includes(x.coffeeId) && x.brewMethod === b.brewMethod && x.id !== b.id)
     .sort((x, y) => new Date(y.createdAt) - new Date(x.createdAt))[0];

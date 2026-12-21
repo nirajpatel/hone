@@ -67,8 +67,8 @@ export async function setKey(key, value) {
   if (error) throw error;
 }
 
-/** Household members, their brews, all coffees and alias maps for one user. */
-export async function loadHousehold(userId = ANALYZE_USER_ID) {
+/** Every user, coffee, brew, alias map and grinder profile in the store. */
+export async function loadStore() {
   const [users, coffees, brews, roasterAliases, coffeeNameAliases, grinderProfiles] = await Promise.all([
     getByPrefix("user:"),
     getByPrefix("coffee:"),
@@ -77,6 +77,12 @@ export async function loadHousehold(userId = ANALYZE_USER_ID) {
     getKey("coffee-name-aliases"),
     getByPrefix("grinder-profile:"),
   ]);
+  return { users, coffees, brews, roasterAliases, coffeeNameAliases, grinderProfiles };
+}
+
+/** Household members, their brews, all coffees and alias maps for one user. Pass a loadStore() result to skip refetching. */
+export async function loadHousehold(userId = ANALYZE_USER_ID, store = null) {
+  const { users, coffees, brews, roasterAliases, coffeeNameAliases, grinderProfiles } = store ?? (await loadStore());
   const me = users.find((u) => u.id === userId);
   if (!me) throw new Error(`User ${userId} not found`);
   const members = me.householdId ? users.filter((u) => u.householdId === me.householdId).map((u) => u.id) : [userId];

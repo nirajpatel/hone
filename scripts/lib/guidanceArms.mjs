@@ -15,7 +15,7 @@ export function parseArms(spec) {
   return spec.split(",").map((s) => {
     const [version, rest] = s.trim().split(":");
     const [model, history] = (rest ?? "").split("@");
-    if (!["old", "new"].includes(version) || !model) throw new Error(`Bad arm "${s}" (expected old:<model> or new:<model>[@N])`);
+    if (!version || !model) throw new Error(`Bad arm "${s}" (expected old:<model>, new:<model>[@N] or <name>:<model> for tmp/brewPrompts.<name>.ts)`);
     return { version, model, historyLimit: history ? parseInt(history, 10) : undefined, label: s.trim() };
   });
 }
@@ -46,9 +46,18 @@ async function withRetry(fn, attempts = 3) {
  * input: { coffee, coffees, householdBrews, coffeeBrews, sameCoffeeIds, baselineId, brewMethod, userNames, historyLimit, effort }
  * Returns { full, prompt, usage, costUsd, elapsedMs }.
  */
+const promptModules = new Map();
+/** Prompt module for an arm: the working tree for "new", or a saved copy at tmp/brewPrompts.<name>.ts. */
+async function promptsFor(arm) {
+  if (arm.version === "new" || arm.version === "old") return P;
+  if (!promptModules.has(arm.version)) promptModules.set(arm.version, import(path.join(REPO_ROOT, `tmp/brewPrompts.${arm.version}.ts`)));
+  return promptModules.get(arm.version);
+}
+
 export async function generateGuidance(arm, input) {
   let prompt;
   let body;
+  const P = await promptsFor(arm);
   const historyLimit = arm.historyLimit ?? input.historyLimit;
   if (arm.version === "old") {
     prompt = buildLegacyImprovementPrompt(input.coffee, input.coffeeBrews, input.baselineId, historyLimit ?? 7);

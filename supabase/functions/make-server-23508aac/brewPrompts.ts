@@ -470,6 +470,45 @@ export function buildSettingsLedger(args: {
 }
 
 // ---------------------------------------------------------------------------
+// Usual step sizes
+// ---------------------------------------------------------------------------
+
+/**
+ * Median size of the brewer's own grind and temperature adjustments between consecutive brews of
+ * the same coffee on this setup: the scale for a sensible step when this coffee has little history.
+ * Final weight is left out: measured yields vary shot to shot, so their deltas are mostly noise.
+ */
+export function buildUsualSteps(args: { householdBrews: Brew[]; brewerUserId: string; method: string; equipment: Equipment; before: string }): string | null {
+  const { method, equipment } = args;
+  const byCoffee = new Map<string, Brew[]>();
+  for (const b of args.householdBrews) {
+    if (b.userId !== args.brewerUserId || b.brewMethod !== method || !onSameEquipment(b, equipment) || b.createdAt > args.before) continue;
+    const list = byCoffee.get(b.coffeeId) ?? [];
+    list.push(b);
+    byCoffee.set(b.coffeeId, list);
+  }
+  const deltas: Record<'grind' | 'temp', number[]> = { grind: [], temp: [] };
+  for (const list of byCoffee.values()) {
+    list.sort(byOldest);
+    for (let i = 1; i < list.length; i++) {
+      const pairs: Array<['grind' | 'temp', number, number]> = [
+        ['grind', grindNum(list[i]), grindNum(list[i - 1])],
+        ['temp', num(list[i].waterTemp), num(list[i - 1].waterTemp)],
+      ];
+      for (const [k, a, b] of pairs) {
+        const d = Math.abs(a - b);
+        if (Number.isFinite(d) && d > 1e-9) deltas[k].push(d);
+      }
+    }
+  }
+  const med = (v: number[]) => quantile([...v].sort((a, b) => a - b), 0.5);
+  const parts: string[] = [];
+  if (deltas.grind.length >= 3) parts.push(`grind ${round(med(deltas.grind), 2)}`);
+  if (deltas.temp.length >= 3) parts.push(`water temperature ${round(med(deltas.temp))}°F`);
+  return parts.length ? `Usual step when adjusting on this setup (median of past changes): ${parts.join(', ')}.` : null;
+}
+
+// ---------------------------------------------------------------------------
 // Grind check (improvement)
 // ---------------------------------------------------------------------------
 
@@ -584,8 +623,19 @@ export function buildGrindCheck(args: {
   if (goodTimes.length >= 5 && Number.isFinite(t)) {
     const lo = quantile(goodTimes, 0.25);
     const hi = quantile(goodTimes, 0.75);
-    const where = t < lo ? 'faster than' : t > hi ? 'slower than' : 'inside';
+    const gap = t < lo ? lo - t : t > hi ? t - hi : 0;
+    const where = t < lo ? `${round(gap, 0)}s faster than` : t > hi ? `${round(gap, 0)}s slower than` : 'inside';
     lines.push(`Baseline time ${formatTime(t, method)} is ${where} the brewer's usual range for good brews at a similar ratio (${formatTime(lo, method)}–${formatTime(hi, method)}, ${goodTimes.length} brews).`);
+    // A tried grind that ran on the other side of the range brackets the target.
+    if (gap > 0) {
+      const opposite = args.coffeeBrews
+        .filter((b) => b.id !== baseline.id && onSameEquipment(b, equipment) && Number.isFinite(grindNum(b)) && new Date(b.createdAt).getTime() <= baseTime && sameOther(b))
+        .filter((b) => Math.abs(grindNum(b) - base) > 1e-9 && (t > hi ? num(b.brewTime) < lo : num(b.brewTime) > hi))
+        .sort((a, b) => Math.abs(grindNum(a) - base) - Math.abs(grindNum(b) - base))[0];
+      if (opposite) {
+        lines.push(`${opposite.grindSetting} ran ${formatTime(opposite.brewTime, method)} with the baseline's other settings, ${t > hi ? 'fast' : 'slow'} where the baseline was ${t > hi ? 'slow' : 'fast'}: the usual time lies between ${opposite.grindSetting} and ${baseline.grindSetting}.`);
+      }
+    }
   } else if (Number.isFinite(t)) {
     lines.push(`Too few good brews at a similar ratio (${formatRatio(brewRatio(baseline))}) to say whether ${formatTime(t, method)} is fast or slow.`);
   }
@@ -773,6 +823,9 @@ export function assembleGuidanceContext(input: GuidanceInput): GuidanceContext {
     doseBand: doseBandMatch ? +doseBandMatch[2] - +doseBandMatch[1] : undefined,
   });
 
+  const usualSteps = buildUsualSteps({ householdBrews: input.householdBrews, brewerUserId, method: brewMethod, equipment, before: baseline!.createdAt });
+  if (usualSteps) profileLines.push(usualSteps);
+
   const grindCheck = buildGrindCheck({
     coffeeBrews,
     householdBrews: input.householdBrews,
@@ -797,7 +850,7 @@ export function buildBrewRules(brewMethod: string): string {
   return `
 IMPORTANT CONSIDERATIONS:
 1. Focus on the BASELINE BREW (marked ⭐ BASELINE): Your suggestions should specifically address how to improve THIS brew. Use the brew history to understand what has been tried.
-2. Equipment: Consider grinder scale direction (some use lower numbers for finer, others higher), how fine its steps are, and brewer characteristics when making suggestions. Size steps from the grinder's own increments and the steps already taken in the history. When a GRINDER line is given, follow its direction and setting format, but write grind settings exactly the way the brew history writes them (same notation and letter case).
+2. Equipment: Consider grinder scale direction (some use lower numbers for finer, others higher), how fine its steps are, and brewer characteristics when making suggestions. Size steps from the grinder's own increments, the brewer's usual step and the steps already taken in the history. When a GRINDER line is given, follow its direction and setting format, but write grind settings exactly the way the brew history writes them (same notation and letter case).
 3. Hold or move (decide this first; the goal is Excellent, so Decent is not a reason to hold):
    - Hold (repeat the baseline settings) only when the baseline is Excellent, or when it is a single Bad cup at settings that were Decent or better before (similar grind, dose, ratio and time) and its notes name no new defect; then use Medium or Low confidence and don't do it twice in a row. Never hold just to re-taste or collect a rating.
    - Move toward better brews: if an earlier brew of this coffee was rated higher than the baseline, the suggestion moves toward that brew's settings, starting with the parameter most likely behind the difference (compare relative changes, not raw numbers). Going back to a proven recipe counts as one change even when it restores more than one parameter. Reverting to a proven setting is not repetition. Say which parameters stay unchanged because the best brews share them.
@@ -814,7 +867,7 @@ IMPORTANT CONSIDERATIONS:
 ADDITIONAL RULES TO FOLLOW:
 A) Choose the ONE change for the next brew:
    - Change the parameter whose effect best explains the baseline's recorded outcome, given what the history shows has and has not worked. The usual order (grind${espressoFlow}; final weight / ratio${immersionTime}; water temperature; dose) only breaks ties.
-   - Grind mainly sets flow. Change it when the time or flow is off for this recipe and the needed direction has not already been tried with the baseline's other settings without helping.
+   - Grind mainly sets flow. Change it when the time or flow is off for this recipe and the needed direction has not already been tried with the baseline's other settings without helping. A setting that overshot to the other side of the usual time does not rule that direction out: the target lies between, so take a smaller step.
    - When the time and flow are normal for this recipe, when the needed grind was already tried, or when GRIND CHECK shows grind is settled, the problem lies in something grind does not control: change a parameter that does, and say that grind stays and why.
    - The change must be a setting the brewer controls directly. Brew time and flow are results of the settings, so reach a time through a setting rather than asking for the time itself.
    - Before settling on a value, check what the history shows at or near it: if brews there already had the problem you are fixing, or are why the current value was chosen, pick another direction or parameter.
@@ -830,7 +883,7 @@ C) Confidence score:
    - Downgrade confidence to Medium or Low whenever the most recent brew that followed a similar suggestion regressed in quality, or whenever the suggested direction would push past a known-good baseline value (e.g. a previous excellent brew used a coarser grind than what you're proposing).
 
 D) Primary failure mode:
-   - Identify exactly ONE primary failure mode for the baseline brew: what went wrong and its most likely cause. The suggestion must directly address it.
+   - Identify exactly ONE primary failure mode for the baseline brew: what went wrong and its most likely cause. The time is part of the outcome: when it is clearly off for this recipe, uneven or wrong-speed flow is the first cause to weigh for the taste notes. The suggestion must directly address it.
    - Re-derive this from the baseline brew's recorded outcome alone (for an unrated baseline, from the brews rule 3 points to); do not carry forward the diagnosis from any prior brew. If the same diagnosis recurs across consecutive brews despite parameter changes, treat that as evidence the diagnosis itself is wrong and consider an alternative cause (e.g. dose / ratio rather than grind, or puck preparation).
 
 E) One suggestion:

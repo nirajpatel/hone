@@ -211,3 +211,28 @@ Scored by a blind judge (`--judge`: gpt-6.3-astra, high effort, rubric in its ow
 | v3, gpt-6.1-sol | 72% | 6% | 1.66 | 13.9 |
 
 Run-to-run noise on the same arm is about ±0.07. On v3, gpt-6.2-sol beats 6.1 Sol at the same price and 2.3× the speed. The four remaining poor ratings are judgment calls (step size on temperature, a ratio the judge tied to older sour cups).
+
+### 8c. Fast and slow shots, and fewer steps to the best brew (gpt-6.2-sol)
+
+Why 6.2-sol skipped grind on clearly fast or slow shots:
+- An overshoot read as a dead end: Kindred at 21.6 ran 37s, 21.75 had run 26s and thin, so "coarser was tried and worse" ended grind, when the target sat between them.
+- The diagnosis came from the tasting notes alone; time never entered it.
+- "Slower than usual" had no size, so 1s and 25s looked the same.
+
+Fixes, data first and principles second, no examples:
+- GRIND CHECK says how far outside the usual range the time is, and when a tried setting ran on the other side of the range, says the usual time lies between the two settings.
+- Rule D: time is part of the outcome; when it is clearly off, flow is the first cause to weigh.
+- Rule A: a setting that overshot doesn't rule a direction out; the target lies between, so take a smaller step.
+- Usual step sizes: the median of the brewer's own grind and temperature changes on this setup (yield left out: measured yields vary shot to shot). Gives the model a scale on early brews, where it was taking full-point grind jumps (Kindred 22 → 21 against a quarter-point fix).
+
+A stronger "grind is the most direct control of flow" sentence was tried and dropped: it moved grind on fast or slow shots from 51% to 54% but scored lower with the judge.
+
+| Version (gpt-6.2-sol) | Judge score /2 | Poor | Grind on fast/slow shots | Replay open loop: closer / lands (of 24, two runs) |
+|---|---|---|---|---|
+| v3 (deployed Dec 20) | 1.82 | 2% | 43% | 6, 6 / 5, 5 |
+| v4 overshoot + time in diagnosis | 1.80–1.86 | 1–2% | 51–54% | 6, 6 / 5, 6 |
+| v6 + usual step sizes | 1.86 | 0% | 54% | 9, 9 / 7, 7 |
+
+Most fast or slow shots that still get a non-grind change are 1–3s outside the range, Excellent cups being repeated, or pour overs where earlier grind changes didn't move the time; the judge rates those choices good. Closed-loop "reached best" stays 3–4 of 9 for every version since most misses are proposals off your brewed map (Colombia reaches an Excellent cup at approximate settings, which isn't counted). Pre-tonight production reached 1 of 9.
+
+Prompt size: rules +1.3k characters over the October prompt; median prompt about 3,230 tokens vs 2,690.
