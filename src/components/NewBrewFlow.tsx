@@ -222,6 +222,9 @@ export function NewBrewFlow({ coffees, users, currentUser, brews, accessToken, o
   // AI Suggestions
   const [suggestions, setSuggestions] = useState<string | AISuggestionsData | FirstTimeSuggestionsData | null>(null);
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
+  // Shown instead of the "click to load" placeholder when the request fails, with a retry.
+  const [suggestionsError, setSuggestionsError] = useState(false);
+  const [suggestionsRetry, setSuggestionsRetry] = useState(0);
   const [thinkingText, setThinkingText] = useState<string>('');
   const lastSuggestionCoffeeIdRef = useRef<string>('');
   const lastSuggestionBrewerIdRef = useRef<string>('');
@@ -1160,6 +1163,7 @@ export function NewBrewFlow({ coffees, users, currentUser, brews, accessToken, o
       if (isBaselineMostRecent && currentBaselineBrew.quality !== 3 && currentBaselineBrew.suggestion?.full) {
         // Use stored full suggestion
         setSuggestions(currentBaselineBrew.suggestion.full);
+        setSuggestionsError(false);
         setLoadingSuggestions(false);
         setThinkingText('');
         
@@ -1187,6 +1191,7 @@ export function NewBrewFlow({ coffees, users, currentUser, brews, accessToken, o
       setLoadingSuggestions(true);
       setThinkingText('Analyzing');
       setSuggestions(null);
+      setSuggestionsError(false);
 
       try {
         // The server assembles history, profile and references from these IDs.
@@ -1228,6 +1233,7 @@ export function NewBrewFlow({ coffees, users, currentUser, brews, accessToken, o
           if (!abortController.signal.aborted) {
             setSuggestions(null);
             setThinkingText('');
+            setSuggestionsError(true);
           }
         }
       } catch (error) {
@@ -1235,6 +1241,7 @@ export function NewBrewFlow({ coffees, users, currentUser, brews, accessToken, o
         console.error('Error fetching suggestions:', error);
         setSuggestions(null);
         setThinkingText('');
+        setSuggestionsError(true);
       } finally {
         if (!abortController.signal.aborted) {
           setLoadingSuggestions(false);
@@ -1247,7 +1254,7 @@ export function NewBrewFlow({ coffees, users, currentUser, brews, accessToken, o
     return () => {
       abortController.abort();
     };
-  }, [isSuggestionsOpen, coffeeId, duplicateData, editingBrew, brewerId, grinderId, brewMethod]);
+  }, [isSuggestionsOpen, coffeeId, duplicateData, editingBrew, brewerId, grinderId, brewMethod, suggestionsRetry]);
 
   // Auto-focus on next stage's time input when a new stage is added
   const prevStagesLengthRef = useRef(stages.length);
@@ -2703,6 +2710,22 @@ export function NewBrewFlow({ coffees, users, currentUser, brews, accessToken, o
                             </div>
                           ) : suggestions ? (
                             <FormattedAISuggestions suggestions={suggestions} />
+                          ) : suggestionsError ? (
+                            <div className="flex items-center justify-between gap-2">
+                              <p className="text-sm text-gray-700">Couldn't load guidance right now.</p>
+                              <button
+                                type="button"
+                                className="text-sm font-medium text-gray-900 underline underline-offset-2"
+                                onClick={() => {
+                                  // Forget the last attempt so the effect fetches again.
+                                  lastSuggestionBrewIdRef.current = '';
+                                  lastSuggestionCoffeeIdRef.current = '';
+                                  setSuggestionsRetry((n) => n + 1);
+                                }}
+                              >
+                                Try again
+                              </button>
+                            </div>
                           ) : (
                             <p className="text-sm text-gray-500 italic">Click to load AI suggestions...</p>
                           )}
