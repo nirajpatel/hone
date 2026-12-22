@@ -1,7 +1,11 @@
 // Dev-only preview of Dial-In Guidance in every state, at /?guidance-preview.
 // Uses the real card and trend badge with sample brews, so changes can be checked without signing in.
 import { useEffect, useState } from 'react';
-import { ChevronDown } from 'lucide-react';
+import { ChevronDown, Pin, Compass, ThumbsDown, ThumbsUp, Flame, MoreVertical } from 'lucide-react';
+import { Button } from './ui/button';
+import { AutocompleteDropdown } from './ui/autocomplete-dropdown';
+import honeLogo from '../assets/hone-logo.svg';
+import coffeeBeansImage from '../assets/coffee-beans.webp';
 import type { Brew } from '../types';
 import { DialInGuidanceCard, type ChangeHeading, type Emphasis, type ExplanationStyle, type GuidanceData } from './DialInGuidance';
 import { TrendBadge, guidanceTrend } from './TrendBadge';
@@ -126,7 +130,7 @@ function NewBrewBox({ c, heading, layout, emphasis, labels }: { c: Case; heading
   return (
     <div className="rounded-lg overflow-hidden bg-white" style={{ border: '1px solid #FFD98A' }}>
       <div className="flex items-center gap-2 px-3 py-2.5" style={{ backgroundColor: '#FFF2CC' }}>
-        <span className="flex-shrink-0 leading-none">🧭</span>
+        <Compass className="w-4 h-4 text-gray-600 flex-shrink-0" />
         <p className="text-sm text-gray-900 font-medium flex-1 text-left">Dial-In Guidance</p>
         {trend && <TrendBadge trend={trend} />}
         <ChevronDown className="w-4 h-4 text-gray-900 rotate-180" />
@@ -252,6 +256,312 @@ const SWAP_OPTIONS: Array<[Emphasis, string, string]> = [
   ['swap', 'B · Dark summary, gray label (current)', 'Summary is read, so it\'s dark; "Recommended change" is a label, gray like "Brew Stages". The box carries the attention.'],
   ['soft', 'C · Softer summary, gray label', 'Like B, with the summary a step lighter (gray-700) so the box leads a little more.'],
 ];
+
+
+function PhoneNav({ words, active }: { words: boolean; active: 'brews' | 'coffees' }) {
+  return (
+    <nav className="bg-white border-b border-gray-200">
+      <div className="px-3 py-4">
+        <div className="flex items-center justify-between">
+          <img src={honeLogo} alt="" style={{ height: 22, width: 'auto', display: 'block' }} />
+          <div className="flex items-center gap-4">
+            {words ? (
+              <div className="flex items-center gap-2">
+                <Button variant={active === 'brews' ? 'default' : 'ghost'} className="cursor-pointer"><span>Brews</span></Button>
+                <Button variant={active === 'coffees' ? 'default' : 'ghost'} className="cursor-pointer"><span>Beans</span></Button>
+              </div>
+            ) : (
+              <div className="flex items-center gap-2">
+                <Button variant={active === 'brews' ? 'default' : 'ghost'} className="cursor-pointer h-9 w-9 p-0 text-xl">☕</Button>
+                <Button variant={active === 'coffees' ? 'default' : 'ghost'} className="cursor-pointer h-9 w-9 p-0 flex items-center justify-center">
+                  <img src={coffeeBeansImage} alt="" className="object-contain" style={{ width: 18, height: 18 }} />
+                </Button>
+              </div>
+            )}
+            <div className="flex items-center gap-3 border-l pl-4">
+              <span className="rounded-full flex items-center justify-center text-white text-sm" style={{ width: 32, height: 32, background: '#1f5f4a' }}>N</span>
+            </div>
+          </div>
+        </div>
+      </div>
+    </nav>
+  );
+}
+
+function SectionBar({ kind, icons }: { kind: 'baseline' | 'guidance'; icons: boolean }) {
+  const blue = kind === 'baseline';
+  const Icon = blue ? Pin : Compass;
+  return (
+    <div className="rounded-lg overflow-hidden" style={{ border: `1px solid ${blue ? '#B6D3F2' : '#FFD98A'}` }}>
+      <div className="flex items-center gap-2 px-3 py-2.5" style={{ backgroundColor: blue ? '#E8F1FB' : '#FFF2CC' }}>
+        {icons ? <Icon className="w-4 h-4 text-gray-600 flex-shrink-0" /> : <span className="flex-shrink-0 leading-none">{blue ? '📌' : '🧭'}</span>}
+        <p className="text-sm text-gray-900 font-medium flex-1 text-left">
+          {blue ? <>Baseline Brew <span className="text-gray-600 font-normal">(Most Recent)</span></> : 'Dial-In Guidance'}
+        </p>
+        {!blue && <TrendBadge trend="improving" />}
+        <ChevronDown className="w-4 h-4 text-gray-900" />
+      </div>
+    </div>
+  );
+}
+
+const RATING_COLORS: Record<number, string> = { 1: 'oklch(58% 0.23 28)', 2: 'oklch(0.76 0.18 88.84)', 3: 'oklch(58% 0.22 149)' };
+const RATING_WORDS: Record<number, string> = { 1: 'Bad', 2: 'Decent', 3: 'Exceptional' };
+const RATING_EMOJI: Record<number, string> = { 1: '👎', 2: '👍', 3: '🔥' };
+const RATING_ICONS = { 1: ThumbsDown, 2: ThumbsUp, 3: Flame } as const;
+
+function RatingMark({ r, icons, size }: { r: 1 | 2 | 3; icons: boolean; size: 'sm' | 'lg' | 'xl' }) {
+  if (!icons) return <span className={size === 'sm' ? 'text-lg' : size === 'lg' ? 'text-3xl' : 'text-3xl'} style={{ lineHeight: 1 }}>{RATING_EMOJI[r]}</span>;
+  const Icon = RATING_ICONS[r];
+  const px = size === 'sm' ? 16 : 28;
+  return <Icon style={{ width: px, height: px, color: RATING_COLORS[r], strokeWidth: size === 'sm' ? 2.25 : 2 }} />;
+}
+
+function BeanCard({ r, icons, roaster, name, notes }: { r: 1 | 2 | 3; icons: boolean; roaster: string; name: string; notes: string }) {
+  return (
+    <div className="bg-white border border-gray-200 rounded-lg p-3 flex gap-3" style={{ width: 340 }}>
+      <div className="rounded-md" style={{ width: 92, height: 112, background: '#f3f4f6', flexShrink: 0 }} />
+      <div className="flex flex-col justify-center" style={{ gap: 2 }}>
+        <p className="text-xs text-gray-500 uppercase" style={{ letterSpacing: '0.04em' }}>{roaster}</p>
+        <p className="text-gray-900" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{name}</p>
+        <p className="text-sm text-gray-500">{notes}</p>
+        <div className="flex items-center gap-1" style={{ height: '1.25rem' }}>
+          <span className="w-4 flex items-center justify-center"><span className="rounded-full" style={{ width: 10, height: 10, background: '#e5e7eb' }} /></span>
+          <span className="text-sm text-gray-500">Past Peak • 1 month ago</span>
+        </div>
+        <div className="flex items-center gap-1" style={{ height: '1.25rem' }}>
+          <span className="w-4 flex-shrink-0 flex items-center justify-center"><RatingMark r={r} icons={icons} size="sm" /></span>
+          <span className="text-sm text-gray-500">{RATING_WORDS[r]} • 4 brews</span>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function RatingPicker({ icons, selected }: { icons: boolean; selected: 1 | 2 | 3 }) {
+  return (
+    <div className="bg-white rounded-lg p-4" style={{ width: 340 }}>
+      <p className="text-sm text-gray-900" style={{ fontWeight: 'var(--font-weight-medium)' }}>Extraction Quality</p>
+      <div className="mt-3 flex items-center gap-3">
+        <div className="flex items-center gap-2">
+          {([1, 2, 3] as const).map((r) => (
+            <span key={r} className="flex items-center justify-center" style={{ width: 40, height: 40, opacity: r === selected ? 1 : 0.3 }}>
+              <RatingMark r={r} icons={icons} size="lg" />
+            </span>
+          ))}
+        </div>
+        <span className="text-sm text-gray-900">{RATING_WORDS[selected]}</span>
+      </div>
+    </div>
+  );
+}
+
+function DetailRating({ icons, r }: { icons: boolean; r: 1 | 2 | 3 }) {
+  return (
+    <div className="bg-white rounded-lg p-4" style={{ width: 340 }}>
+      <p className="text-gray-900 mb-3" style={{ fontWeight: 'var(--font-weight-semibold)' }}>Extraction Quality</p>
+      <div className="flex items-center gap-2">
+        <RatingMark r={r} icons={icons} size="xl" />
+        <span className="text-sm text-gray-900">{RATING_WORDS[r]}</span>
+      </div>
+      <p className="text-sm text-gray-500 mt-2">Nutty, dry, muted</p>
+    </div>
+  );
+}
+
+function RatingOptions() {
+  const cols: Array<[string, string, boolean]> = [
+    ['Current · Emoji', '👎 Bad, 👍 Decent, 🔥 Exceptional.', false],
+    ['Colored line icons', 'Same symbols as line icons, in the timeline dot colors.', true],
+  ];
+  const row = (label: string, render: (icons: boolean) => React.ReactNode) => (
+    <div className="mb-8">
+      <p className="text-xs text-gray-500 uppercase mb-3" style={{ letterSpacing: '0.04em' }}>{label}</p>
+      <div className="flex gap-8 items-start">
+        {cols.map(([t, , icons]) => <div key={t} className="flex flex-col gap-3">{render(icons)}</div>)}
+      </div>
+    </div>
+  );
+  return (
+    <div>
+      <h1 className="text-xl text-gray-900 mb-4" style={{ fontWeight: 'var(--font-weight-semibold)' }}>Ratings</h1>
+      <div className="flex gap-8 items-start mb-6">
+        {cols.map(([t, note]) => (
+          <div key={t} style={{ width: 340 }}>
+            <p className="text-sm text-gray-900" style={{ marginBottom: 2, fontWeight: 'var(--font-weight-medium)' }}>{t}</p>
+            <p className="text-xs text-gray-500">{note}</p>
+          </div>
+        ))}
+      </div>
+      {row('Beans cards', (icons) => (<>
+        <BeanCard r={3} icons={icons} roaster="Flat Track" name="Dogspeed Blend" notes="Ripe Mango, Sweet Toffee +1" />
+        <BeanCard r={2} icons={icons} roaster="Modcup" name="The OG (aka jeff)" notes="Dark Chocolate +2" />
+        <BeanCard r={1} icons={icons} roaster="Aviary" name="San Jerónimo Miramar" notes="Pineapple, Lavender +3" />
+      </>))}
+      {row('New Brew rating picker (Decent selected)', (icons) => <RatingPicker icons={icons} selected={2} />)}
+      {row('Brew Detail', (icons) => <DetailRating icons={icons} r={2} />)}
+    </div>
+  );
+}
+
+type BeanStyle = 'current' | 'gray' | 'plain';
+const BEANS = [
+  { roaster: 'modcup', name: 'The OG (aka jeff)', line2: 'Last brewed: December 21, 2026' },
+  { roaster: 'Flat Track', name: 'Finca Fatima Garnica', line2: 'Last brewed: November 12, 2026' },
+  { roaster: 'Kumquat Coffee Co', name: 'Kindred', line2: 'Last brewed: November 4, 2026' },
+];
+function BeanLabel({ b, style }: { b: (typeof BEANS)[number]; style: BeanStyle }) {
+  if (style === 'current') return <>{b.roaster} - {b.name}</>;
+  if (style === 'plain') return <>{b.name} · {b.roaster}</>;
+  return <>{b.name} <span className="text-gray-500">· {b.roaster}</span></>;
+}
+function BeansField({ style }: { style: BeanStyle }) {
+  return (
+    <div style={{ width: 308 }}>
+      <p className="text-sm text-gray-900 mb-2" style={{ fontWeight: 'var(--font-weight-medium)' }}>Beans</p>
+      <div className="flex gap-2">
+        <div className="flex-1 flex items-center rounded-md px-3 text-sm text-gray-900 truncate" style={{ height: 36, background: 'var(--input-background, #f3f3f5)' }}>
+          <span className="truncate"><BeanLabel b={BEANS[0]} style={style} /></span>
+        </div>
+        <span className="flex items-center justify-center border border-gray-200 rounded-md bg-white" style={{ width: 36, height: 36 }}><MoreVertical className="w-4 h-4" /></span>
+      </div>
+      <div className="mt-6 bg-white border border-gray-300 rounded-md shadow-lg overflow-hidden" style={{ width: 290 }}>
+        <div className="px-3 py-2 text-xs font-medium text-gray-500 bg-gray-50 border-b border-gray-200">Recently used beans</div>
+        {BEANS.map((b) => (
+          <div key={b.name} className="px-3 py-2 border-b last:border-b-0">
+            <div className="text-sm text-gray-900"><BeanLabel b={b} style={style} /></div>
+            <div className="text-sm text-gray-500">{b.line2}</div>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+function LiveBeans() {
+  const [value, setValue] = useState('c0');
+  const opts = BEANS.map((b, i) => ({ value: `c${i}`, line1: b.name, line1Muted: b.roaster, line2: b.line2 }));
+  return (
+    <div className="bg-white rounded-lg p-4" style={{ width: 340, minHeight: 320 }} id="live-beans">
+      <p className="text-sm text-gray-900 mb-2" style={{ fontWeight: 'var(--font-weight-medium)' }}>Beans (real component)</p>
+      <AutocompleteDropdown value={value} onChange={setValue} options={opts} defaultOptions={[{ value: '_h', line1: 'Recently used beans', isSectionHeader: true }, ...opts]} placeholder="Search beans" />
+    </div>
+  );
+}
+
+function BeanNameOptions() {
+  const cols: Array<[string, string, BeanStyle]> = [
+    ['Current', 'Roaster first, as typed.', 'current'],
+    ['D · Name first, gray roaster', 'Matches the cards: name leads, roaster is secondary.', 'gray'],
+    ['D · Name first, one color', 'Simpler to build: the field is a text input, so two colors need an overlay when it isn\u2019t focused.', 'plain'],
+  ];
+  return (
+    <div>
+      <h1 className="text-xl text-gray-900 mb-6" style={{ fontWeight: 'var(--font-weight-semibold)' }}>New Brew · Beans field</h1>
+      <div className="flex gap-8 items-start">
+        {cols.map(([t, note, style]) => (
+          <div key={t} style={{ width: 340 }}>
+            <p className="text-sm text-gray-900" style={{ marginBottom: 2, fontWeight: 'var(--font-weight-medium)' }}>{t}</p>
+            <p className="text-xs text-gray-500" style={{ minHeight: 48 }}>{note}</p>
+            <div className="bg-white rounded-lg p-4"><BeansField style={style} /></div>
+          </div>
+        ))}
+      </div>
+      <div className="mt-8"><LiveBeans /></div>
+    </div>
+  );
+}
+
+type EmptyStyle = 'current' | 'prompt' | 'hide';
+function DetailMock({ c, style }: { c: Case; style: EmptyStyle }) {
+  const H = ({ children }: { children: React.ReactNode }) => <h3 className="text-gray-900 mb-4" style={{ fontWeight: 'var(--font-weight-semibold)' }}>{children}</h3>;
+  const all = c.history ?? (c.baseline ? [...history, c.baseline] : history);
+  const trend = guidanceTrend(all, c.baseline, confOf(c.data));
+  const link = (t: string) => <button type="button" className="text-sm text-gray-900 underline cursor-pointer" style={{ textUnderlineOffset: 2, textDecorationColor: '#d1d5db' }}>{t}</button>;
+  return (
+    <div className="bg-white rounded-lg px-6 pb-2" style={{ width: 380 }}>
+      <div className="grid grid-cols-2 gap-6 py-6">
+        <div><p className="text-sm text-gray-500 mb-1">Final Weight</p><p className="text-sm text-gray-900">30.8 grams</p></div>
+        <div><p className="text-sm text-gray-500 mb-1">Brew Ratio</p><p className="text-sm text-gray-900">1:1.7</p></div>
+      </div>
+      <div className="border-t border-gray-200 pt-6 mb-6">
+        <H>Extraction Quality</H>
+        {style === 'current' && (<>
+          <div className="mb-4"><span className="text-sm text-gray-500">Not rated</span></div>
+          <p className="text-sm text-gray-500">No notes added</p>
+        </>)}
+        {style === 'prompt' && <p className="text-sm text-gray-500">Not rated yet. {link('Rate this brew')}</p>}
+        {style === 'hide' && <p className="text-sm text-gray-500">Not rated</p>}
+      </div>
+      <div className="border-t border-gray-200 pt-6 mb-6">
+        <div className="flex items-center justify-between gap-3 mb-4">
+          <h3 className="text-gray-900 mb-0" style={{ fontWeight: 'var(--font-weight-semibold)' }}>Next Brew: Dial-In Guidance</h3>
+          {trend && <TrendBadge trend={trend} />}
+        </div>
+        <DialInGuidanceCard suggestions={c.data} baseline={c.baseline} onRateBaseline={() => {}} rateLabel="Rate this brew" />
+      </div>
+      {style !== 'hide' && style !== 'prompt' && (
+        <div className="border-t border-gray-200 pt-6 mb-6">
+          <H>Personal Notes</H>
+          <p className="text-sm text-gray-500">No notes added</p>
+        </div>
+      )}
+    </div>
+  );
+}
+
+function DetailEmptyOptions({ samples }: { samples: Case[] }) {
+  const improve = samples.find((r) => typeof r.data !== 'string' && 'suggestions' in r.data && !!r.data.suggestions[0]?.newValue);
+  if (!improve) return <p className="text-sm text-gray-500">Loading real samples…</p>;
+  const c = { ...improve, baseline: improve.baseline ? { ...improve.baseline, quality: undefined, tastingNotes: '', personalNotes: '' } as Brew : null };
+  const cols: Array<[string, string, EmptyStyle]> = [
+    ['Current', 'Three empty lines across two sections.', 'current'],
+    ['A · One prompt', 'Unrated brews say so once, with a link to rate it. Empty Personal Notes is hidden.', 'prompt'],
+    ['B · Hide empties', 'Keeps "Not rated"; drops both "No notes added" lines and the empty Personal Notes section.', 'hide'],
+  ];
+  return (
+    <div>
+      <h1 className="text-xl text-gray-900 mb-1" style={{ fontWeight: 'var(--font-weight-semibold)' }}>Brew Detail · unrated brew, no notes</h1>
+      <p className="text-sm text-gray-600 mb-6">Lower half of the dialog. Rated brews with notes look the same in every option.</p>
+      <div className="flex gap-6 items-start">
+        {cols.map(([t, note, style]) => (
+          <div key={t} style={{ width: 380 }}>
+            <p className="text-sm text-gray-900" style={{ marginBottom: 2, fontWeight: 'var(--font-weight-medium)' }}>{t}</p>
+            <p className="text-xs text-gray-500 mb-3" style={{ minHeight: 32 }}>{note}</p>
+            <DetailMock c={c} style={style} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
+function IconOptions() {
+  const col = (title: string, note: string, children: React.ReactNode) => (
+    <div style={{ width: 390 }}>
+      <p className="text-sm text-gray-900" style={{ marginBottom: 2, fontWeight: 'var(--font-weight-medium)' }}>{title}</p>
+      <p className="text-xs text-gray-500" style={{ marginBottom: 10 }}>{note}</p>
+      {children}
+    </div>
+  );
+  return (
+    <div>
+      <h1 className="text-xl text-gray-900 mb-6" style={{ fontWeight: 'var(--font-weight-semibold)' }}>Icons</h1>
+      <p className="text-xs text-gray-500 uppercase mb-3" style={{ letterSpacing: '0.04em' }}>Phone navigation · 390px</p>
+      <div className="flex gap-6 items-start mb-3">
+        {col('Current', 'Emoji cup and a bean picture.', <div className="flex flex-col gap-3"><PhoneNav words={false} active="brews" /><PhoneNav words={false} active="coffees" /></div>)}
+        {col('B · Words', 'Same buttons as desktop. On phones the logo shows without the word "Hone".', <div className="flex flex-col gap-3"><PhoneNav words active="brews" /><PhoneNav words active="coffees" /></div>)}
+      </div>
+      <div className="flex gap-6 items-start mb-10">
+        {col('B at 360px', 'Smallest common phone width.', <div style={{ width: 360 }}><PhoneNav words active="brews" /></div>)}
+      </div>
+      <p className="text-xs text-gray-500 uppercase mb-3" style={{ letterSpacing: '0.04em' }}>New Brew sections</p>
+      <div className="flex gap-6 items-start">
+        {col('Current', 'Pin and compass emoji.', <div className="bg-white p-4 flex flex-col gap-3 rounded-lg"><SectionBar kind="baseline" icons={false} /><SectionBar kind="guidance" icons={false} /></div>)}
+        {col('D · Line icons', 'Gray pin and compass, same style as the rest of the app.', <div className="bg-white p-4 flex flex-col gap-3 rounded-lg"><SectionBar kind="baseline" icons /><SectionBar kind="guidance" icons /></div>)}
+      </div>
+    </div>
+  );
+}
 
 const LABEL_OPTIONS: Array<[string, { labelStyle: 'sentence' | 'caps'; recipeLabel: boolean }, string]> = [
   ['A · Current', { labelStyle: 'sentence', recipeLabel: false }, 'Gray sentence-case "Recommended change"; full recipes have no label.'],
@@ -380,6 +690,18 @@ export function GuidancePreview() {
       .catch(() => setReal([]));
   }, []);
   const show = new URLSearchParams(location.search).get('guidance-preview');
+  if (show === 'detail') {
+    return <div className="min-h-screen bg-gray-100 p-6"><DetailEmptyOptions samples={real} /></div>;
+  }
+  if (show === 'beans') {
+    return <div className="min-h-screen bg-gray-100 p-6"><BeanNameOptions /></div>;
+  }
+  if (show === 'ratings') {
+    return <div className="min-h-screen bg-gray-100 p-6"><RatingOptions /></div>;
+  }
+  if (show === 'icons') {
+    return <div className="min-h-screen bg-gray-100 p-6"><IconOptions /></div>;
+  }
   if (show === 'labels') {
     return <div className="min-h-screen bg-gray-100 p-6"><LabelOptions samples={real} /></div>;
   }

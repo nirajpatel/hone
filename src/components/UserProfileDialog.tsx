@@ -651,7 +651,7 @@ export function UserProfileDialog({
             </div>
           ) : (
             <div className="space-y-4">
-              <p className="text-sm text-gray-600">
+              <p className="text-sm text-gray-500">
                 Create a household to share coffee inventory and brews with others, or join an existing household with an invite code.
               </p>
               

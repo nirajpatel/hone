@@ -1,5 +1,5 @@
 import { useState, useEffect } from 'react';
-import { User, Coffee, Brew, BrewMethod } from '../types';
+import { User, Coffee, Brew, BrewMethod, Equipment } from '../types';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
 import { UserCircle2, MapPin, Calendar, Flame, Edit2 } from 'lucide-react';
@@ -20,6 +20,7 @@ interface ProfileProps {
   users: User[];
   coffees: Coffee[];
   brews: Brew[];
+  equipment: Equipment[];
   accessToken: string;
   onNewBrew: () => void;
   onNewCoffee: () => void;
@@ -35,6 +36,7 @@ export function Profile({
   users,
   coffees,
   brews,
+  equipment,
   accessToken,
   onNewBrew,
   onNewCoffee,
@@ -327,6 +329,7 @@ export function Profile({
             {activeTab === 'brews' ? (
               <BrewsTableView
                 brews={userBrews}
+                equipment={equipment}
                 coffees={coffees}
                 users={users}
                 filterMethod={filterMethod}

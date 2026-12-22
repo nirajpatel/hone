@@ -2,7 +2,6 @@ import { useLayoutEffect, useState, type CSSProperties } from 'react';
 import { AppNavBrand } from '../AppNavBrand';
 import { BrewsToolbar } from '../BrewsToolbar';
 import { Button } from '../ui/button';
-import coffeeBeansImage from '../../assets/coffee-beans.webp';
 
 // Placeholders for the dashboard's data while it loads. The real nav and toolbars render around them.
 // Brew card spacing, chart height and date columns follow BrewsTimelineView so the real cards land in the same place.
@@ -179,15 +178,9 @@ export function DashboardSkeleton() {
             <div className="flex items-center justify-between">
               <AppNavBrand />
               <div className="flex items-center gap-4">
-                <div className="hidden md:flex items-center gap-2">
+                <div className="flex items-center gap-2">
                   <Button variant="default" tabIndex={-1}><span>Brews</span></Button>
                   <Button variant="ghost" tabIndex={-1}><span>Beans</span></Button>
-                </div>
-                <div className="flex md:hidden items-center gap-2">
-                  <Button variant="default" tabIndex={-1} className="h-9 w-9 p-0 text-xl">☕</Button>
-                  <Button variant="ghost" tabIndex={-1} className="h-9 w-9 p-0 flex items-center justify-center">
-                    <img src={coffeeBeansImage} alt="" className="object-contain" style={{ width: '18px', height: '18px' }} />
-                  </Button>
                 </div>
                 <div className="flex items-center gap-3 border-l pl-4">
                   <AvatarSkeleton />

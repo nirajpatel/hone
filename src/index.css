@@ -4602,3 +4602,15 @@ html {
     max-height: none !important;
   }
 }
+
+/* Text links: same as the Dial-In Guidance "Rate your last brew" link. Color comes from the text class. */
+.text-link {
+  text-decoration-line: underline;
+  text-underline-offset: 2px;
+  text-decoration-color: #d1d5db;
+  cursor: pointer;
+  transition: text-decoration-color 150ms;
+}
+.text-link:hover {
+  text-decoration-color: #111827;
+}

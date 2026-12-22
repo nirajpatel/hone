@@ -159,7 +159,7 @@ export function QRCodeDialog({ coffee, onClose }: QRCodeDialogProps) {
         <div className="flex justify-center bg-white p-4 rounded border" ref={qrRef}>
           <QRCodeCanvas value={coffee.id} size={256} level="H" />
         </div>
-        <div className="text-sm text-gray-600 text-center">
+        <div className="text-sm text-gray-500 text-center">
           This label can be used to track beans and scanned whenever starting a new brew.
         </div>
         <Button onClick={handlePrint} className="w-full cursor-pointer">

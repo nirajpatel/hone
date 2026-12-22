@@ -218,7 +218,7 @@ export function BrewsTimelineView({
             <div className="empty-state-card-md bg-white rounded-lg border border-gray-200 p-0 md:p-16 text-center" style={{ marginTop: '-2rem' }}>
               <div className="max-w-lg mx-auto">
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">No {filterMethod} brews yet</h3>
-                <p className="text-sm text-gray-600">Start a new brew or change the filter</p>
+                <p className="text-sm text-gray-500">Start a new brew or change the filter</p>
               </div>
             </div>
           </div>

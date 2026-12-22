@@ -221,6 +221,8 @@ export function BrewDetail({ brew, brews = [], users, onClose, onEdit, onDuplica
     return `1:${rounded % 1 === 0 ? Math.round(rounded) : rounded.toFixed(1)}`;
   };
 
+  const extractionNotes = (brew.tastingNotes || '').split(', ').filter(n => n.trim());
+
   const headerActions = (
     <DropdownMenu>
       <DropdownMenuTrigger asChild>
@@ -506,7 +508,7 @@ export function BrewDetail({ brew, brews = [], users, onClose, onEdit, onDuplica
             {/* Quality Rating */}
             <div className="border-t border-gray-200 pt-6 mb-6">
               <h3 className="text-gray-900 mb-4" style={{ fontWeight: 'var(--font-weight-semibold)' }}>Extraction Quality</h3>
-              <div className="flex items-center gap-3 mb-4">
+              <div className={`flex items-center gap-3 ${extractionNotes.length > 0 ? 'mb-4' : ''}`}>
                 {brew.quality && brew.quality > 0 ? (
                   <div className="flex items-center gap-2">
                     <span className="text-3xl">{getRatingEmoji(brew.quality)}</span>
@@ -517,23 +519,10 @@ export function BrewDetail({ brew, brews = [], users, onClose, onEdit, onDuplica
                 )}
               </div>
 
-              {/* Extraction Notes */}
-              {(() => {
-                if (!brew.tastingNotes || brew.tastingNotes.trim() === '') {
-                  return (
-                    <p className="text-sm text-gray-500">No notes added</p>
-                  );
-                }
-                const notes = brew.tastingNotes.split(', ').filter(n => n.trim());
-                if (notes.length === 0) {
-                  return (
-                    <p className="text-sm text-gray-500">No notes added</p>
-                  );
-                }
-                
-                return (
+              {/* Extraction Notes (nothing shown when there are none) */}
+              {extractionNotes.length > 0 && (
                   <div className="flex flex-wrap items-center gap-1.5">
-                    {notes.map((note, index) => (
+                    {extractionNotes.map((note, index) => (
                       <span
                         key={index}
                         className="inline-flex items-center bg-gray-100 border border-gray-300 px-2 py-0.5 rounded-full text-sm"
@@ -542,8 +531,17 @@ export function BrewDetail({ brew, brews = [], users, onClose, onEdit, onDuplica
                       </span>
                     ))}
                   </div>
-                );
-              })()}
+              )}
+            </div>
+
+            {/* Personal Notes */}
+            <div className="border-t border-gray-200 pt-6 mb-6">
+              <h3 className="text-gray-900 mb-4" style={{ fontWeight: 'var(--font-weight-semibold)' }}>Personal Notes</h3>
+              {brew.personalNotes ? (
+                <p className="text-sm text-gray-900 whitespace-pre-wrap">{brew.personalNotes}</p>
+              ) : (
+                <p className="text-sm text-gray-500">No notes added</p>
+              )}
             </div>
 
             {/* Dial-In Guidance */}
@@ -567,15 +565,6 @@ export function BrewDetail({ brew, brews = [], users, onClose, onEdit, onDuplica
               </div>
             )}
 
-            {/* Personal Notes */}
-            <div className="border-t border-gray-200 pt-6 mb-6">
-              <h3 className="text-gray-900 mb-4" style={{ fontWeight: 'var(--font-weight-semibold)' }}>Personal Notes</h3>
-              {brew.personalNotes ? (
-                <p className="text-sm text-gray-900 whitespace-pre-wrap">{brew.personalNotes}</p>
-              ) : (
-                <p className="text-sm text-gray-500">No notes added</p>
-              )}
-            </div>
       </div>
     </StandardDialog>
 
@@ -617,13 +606,13 @@ export function BrewDetail({ brew, brews = [], users, onClose, onEdit, onDuplica
           <div className="space-y-4">
             <div>
               <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">System Message</h4>
-              <pre className="text-xs text-gray-800 bg-gray-50 rounded-lg p-3 whitespace-pre-wrap break-words border border-gray-200 max-h-32 overflow-y-auto">
+              <pre className="text-xs text-gray-900 bg-gray-50 rounded-lg p-3 whitespace-pre-wrap break-words border border-gray-200 max-h-32 overflow-y-auto">
                 {guidancePromptData.systemMessage}
               </pre>
             </div>
             <div>
               <h4 className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-2">User Prompt</h4>
-              <pre className="text-xs text-gray-800 bg-gray-50 rounded-lg p-3 whitespace-pre-wrap break-words border border-gray-200 max-h-[60vh] overflow-y-auto">
+              <pre className="text-xs text-gray-900 bg-gray-50 rounded-lg p-3 whitespace-pre-wrap break-words border border-gray-200 max-h-[60vh] overflow-y-auto">
                 {guidancePromptData.userPrompt}
               </pre>
             </div>

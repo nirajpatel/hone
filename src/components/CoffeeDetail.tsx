@@ -177,7 +177,7 @@ export function CoffeeDetail({ coffee, brews, onClose, onEdit, onDuplicateCoffee
       className={`${arrowBase} ${active ? 'cursor-pointer' : 'cursor-not-allowed'}`}
       aria-label={label}
     >
-      <Icon className={`w-5 h-5 ${active ? 'text-gray-700' : 'text-gray-300'}`} />
+      <Icon className={`w-5 h-5 ${active ? 'text-gray-900' : 'text-gray-300'}`} />
     </button>
   );
 

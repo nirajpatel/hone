@@ -10,20 +10,16 @@ const DEFAULT_VARIANT: LoaderVariant = 'skeleton';
 
 export const isScaleVariant = (variant: LoaderVariant) => variant === 'scale' || variant === 'scale-white';
 
-/** `?loader=skeleton|scale|scale-white|trace|espresso` picks a loader and remembers it on this device. */
+/** `?loader=skeleton|scale|scale-white|trace|espresso` picks a loader for that visit only; otherwise the default. */
 export function getLoaderVariant(): LoaderVariant {
   try {
-    const fromUrl = new URLSearchParams(window.location.search).get('loader') as LoaderVariant | null;
-    if (fromUrl && VARIANTS.includes(fromUrl)) {
-      localStorage.setItem(STORAGE_KEY, fromUrl);
-      return fromUrl;
-    }
-    const saved = localStorage.getItem(STORAGE_KEY) as LoaderVariant | null;
-    if (saved && VARIANTS.includes(saved)) return saved;
+    // Earlier versions remembered the choice on the device; clear it so old picks don't stick.
+    localStorage.removeItem(STORAGE_KEY);
   } catch {
-    // Storage unavailable — use the default.
+    // Storage unavailable — nothing to clear.
   }
-  return DEFAULT_VARIANT;
+  const fromUrl = new URLSearchParams(window.location.search).get('loader') as LoaderVariant | null;
+  return fromUrl && VARIANTS.includes(fromUrl) ? fromUrl : DEFAULT_VARIANT;
 }
 
 export function AppLoader({ variant }: { variant: LoaderVariant }) {

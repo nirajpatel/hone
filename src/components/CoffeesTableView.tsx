@@ -232,7 +232,7 @@ export function CoffeesTableView({
               <h3 className="text-xl font-semibold text-gray-900 mb-2">
                 No beans yet
               </h3>
-              <p className="text-base text-gray-600 mb-6">
+              <p className="text-base text-gray-500 mb-6">
                 Add your beans to log brews and start getting personalized guidance
               </p>
               <Button onClick={onNewCoffee} className="cursor-pointer">

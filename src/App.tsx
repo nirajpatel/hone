@@ -56,7 +56,6 @@ import {
   SheetContent,
   SheetTrigger,
 } from './components/ui/sheet';
-import coffeeBeansImage from './assets/coffee-beans.webp';
 import { capitalizeBrewMethod, getRatingDisplay } from './utils/formatters';
 import { getAllBrewMethodConfigs } from './utils/brewMethods';
 import { Coffee as CoffeeIcon, Plus, LogOut, Link2, ImageIcon } from 'lucide-react';
@@ -1416,7 +1415,7 @@ export default function App() {
               <div className="flex items-center gap-4">
                 <button
                   onClick={handleNavigateBack}
-                  className="text-gray-600 hover:text-gray-900 transition-colors"
+                  className="text-gray-500 hover:text-gray-900 transition-colors"
                 >
                   ← Back
                 </button>
@@ -1439,6 +1438,7 @@ export default function App() {
         users={users}
         coffees={coffees}
         brews={brews}
+        equipment={equipment}
         accessToken={accessToken!}
         onNewBrew={() => {
           setShowNewBrew(true);
@@ -1492,8 +1492,8 @@ export default function App() {
           <div className="flex items-center justify-between">
             <AppNavBrand />
             <div className="flex items-center gap-4">
-              {/* Desktop Navigation */}
-              <div className="hidden md:flex items-center gap-2">
+              {/* Navigation */}
+              <div className="flex items-center gap-2">
                 <Button
                   variant={activeView === 'brews' ? 'default' : 'ghost'}
                   onClick={() => setActiveView('brews')}
@@ -1507,30 +1507,6 @@ export default function App() {
                   className="cursor-pointer"
                 >
                   <span>Beans</span>
-                </Button>
-              </div>
-              
-              {/* Mobile Navigation - Emoji Buttons */}
-              <div className="flex md:hidden items-center gap-2">
-                <Button
-                  variant={activeView === 'brews' ? 'default' : 'ghost'}
-                  onClick={() => setActiveView('brews')}
-                  className="cursor-pointer h-9 w-9 p-0 text-xl"
-                >
-                  ☕
-                </Button>
-                <Button
-                  variant={activeView === 'coffees' ? 'default' : 'ghost'}
-                  onClick={() => setActiveView('coffees')}
-                  className="cursor-pointer h-9 w-9 p-0 flex items-center justify-center"
-                >
-                  <img 
-                    src={coffeeBeansImage} 
-                    alt="Coffee beans" 
-                    className="object-contain"
-                    style={{ width: '18px', height: '18px' }}
-                    loading="lazy"
-                  />
                 </Button>
               </div>
               
@@ -1958,7 +1934,7 @@ export default function App() {
           <div className="fixed inset-0 bg-black/50 flex items-center justify-center p-4 z-50">
             <div className="bg-white rounded-lg p-6 max-w-md">
               <h2 className="text-gray-900 mb-4">Sign In Required</h2>
-              <p className="text-gray-600 mb-6">Please sign in to create brews.</p>
+              <p className="text-gray-500 mb-6">Please sign in to create brews.</p>
               <Button onClick={() => setShowNewBrew(false)}>Close</Button>
             </div>
           </div>

@@ -75,13 +75,13 @@ export function CoffeesTable({
                   <TableCell className="px-6 text-sm text-gray-900">
                     {coffee.name}
                   </TableCell>
-                  <TableCell className="px-6 text-sm text-gray-600">
+                  <TableCell className="px-6 text-sm text-gray-500">
                     {coffee.region || '-'}
                   </TableCell>
-                  <TableCell className="px-6 text-sm text-gray-600">
+                  <TableCell className="px-6 text-sm text-gray-500">
                     {coffee.roastLevel || '-'}
                   </TableCell>
-                  <TableCell className="px-6 text-sm text-gray-600 whitespace-nowrap">
+                  <TableCell className="px-6 text-sm text-gray-500 whitespace-nowrap">
                     {formatDate(coffee.roastDate)}
                   </TableCell>
                   <TableCell className="px-6 text-sm text-gray-900 text-center">
@@ -90,7 +90,7 @@ export function CoffeesTable({
                   <TableCell className="px-6">
                     <DropdownMenu>
                       <DropdownMenuTrigger className="focus:outline-none focus:ring-2 focus:ring-blue-500 rounded">
-                        <MoreVertical className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                        <MoreVertical className="h-5 w-5 text-gray-400 hover:text-gray-900" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         {onEdit && (

@@ -374,7 +374,7 @@ function ScrollableShelf({
             className="hidden md:flex absolute left-0 top-1/2 -translate-y-1/2 z-10 w-10 h-10 items-center justify-center bg-white/95 hover:bg-white border border-gray-200 rounded-full shadow-lg cursor-pointer transition-all opacity-0 group-hover:opacity-100"
             aria-label="Scroll left"
           >
-            <ChevronLeft className="w-5 h-5 text-gray-700" />
+            <ChevronLeft className="w-5 h-5 text-gray-900" />
           </button>
         )}
         {canScrollRight && (
@@ -383,7 +383,7 @@ function ScrollableShelf({
             className="hidden md:flex absolute right-0 top-1/2 -translate-y-1/2 z-10 w-10 h-10 items-center justify-center bg-white/95 hover:bg-white border border-gray-200 rounded-full shadow-lg cursor-pointer transition-all opacity-0 group-hover:opacity-100"
             aria-label="Scroll right"
           >
-            <ChevronRight className="w-5 h-5 text-gray-700" />
+            <ChevronRight className="w-5 h-5 text-gray-900" />
           </button>
         )}
         <div
@@ -736,7 +736,7 @@ export function CoffeesShelvesView({
           <div className="empty-state-card-md bg-white rounded-lg border border-gray-200 p-0 md:p-16 text-center" style={{ marginTop: '-2rem' }}>
             <div className="max-w-lg mx-auto">
               <h3 className="text-xl font-semibold text-gray-900 mb-2">No beans yet</h3>
-              <p className="text-base text-gray-600 mb-6">
+              <p className="text-base text-gray-500 mb-6">
                 Add your beans to log brews and start getting personalized guidance
               </p>
               <Button onClick={onNewCoffee} className="cursor-pointer">

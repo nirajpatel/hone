@@ -262,7 +262,7 @@ export function VoiceStagesMode({ stages, setStages, onExit }: VoiceStagesModePr
         <div className="space-y-0.5">
           {transcriptEntries.map((entry) => (
             <p key={entry.id} className={`text-sm ${
-              entry.recognized ? 'text-gray-700' : 'text-gray-400'
+              entry.recognized ? 'text-gray-900' : 'text-gray-400'
             }`}>
               {entry.text}
               {entry.command && (
@@ -285,7 +285,7 @@ export function VoiceStagesMode({ stages, setStages, onExit }: VoiceStagesModePr
             onClick={() => setActiveStageIndex(index)}
             className={`flex items-start gap-3 w-full text-left cursor-pointer bg-transparent border-0 p-0 outline-none`}
           >
-            <div className={`text-sm whitespace-nowrap w-16 flex-shrink-0 ${index === activeStageIndex ? 'text-gray-900 font-medium' : 'text-gray-700'} ${index === 0 ? 'pt-8' : 'pt-2'}`}>
+            <div className={`text-sm whitespace-nowrap w-16 flex-shrink-0 ${index === activeStageIndex ? 'text-gray-900 font-medium' : 'text-gray-500'} ${index === 0 ? 'pt-8' : 'pt-2'}`}>
               Stage {index + 1}
             </div>
             <div className="flex-1 grid grid-cols-2 gap-2">

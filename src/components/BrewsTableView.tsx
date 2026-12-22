@@ -280,7 +280,7 @@ export function BrewsTableView({
             <div className="empty-state-card-md bg-white rounded-lg border border-gray-200 p-0 md:p-16 text-center" style={{ marginTop: '-2rem' }}>
               <div className="max-w-lg mx-auto">
                 <h3 className="text-lg font-semibold text-gray-900 mb-2">No {filterMethod} brews yet</h3>
-                <p className="text-sm text-gray-600">Start a new brew or change the filter</p>
+                <p className="text-sm text-gray-500">Start a new brew or change the filter</p>
               </div>
             </div>
           </div>
@@ -324,14 +324,14 @@ export function BrewsTableView({
                             No brews found. Add{' '}
                             <button
                               onClick={onOpenEquipment}
-                              className="text-blue-600 hover:text-blue-800 underline cursor-pointer text-sm"
+                              className="text-gray-900 text-link text-sm"
                             >
                               equipment
                             </button>
                             {' '}and{' '}
                             <button
                               onClick={onOpenAddCoffee}
-                              className="text-blue-600 hover:text-blue-800 underline cursor-pointer text-sm"
+                              className="text-gray-900 text-link text-sm"
                             >
                               coffee
                             </button>
@@ -473,7 +473,7 @@ export function BrewsTableView({
                                         <PopoverTrigger asChild>
                                           <button
                                             type="button"
-                                            className={`inline-flex items-center gap-1 border border-dashed border-gray-300 bg-transparent hover:bg-gray-50 px-2 py-0.5 rounded-full text-sm whitespace-nowrap text-gray-600 hover:text-gray-900 transition-opacity cursor-pointer ${hoveredRowId === brew.id ? 'opacity-100' : 'opacity-0'}`}
+                                            className={`inline-flex items-center gap-1 border border-dashed border-gray-300 bg-transparent hover:bg-gray-50 px-2 py-0.5 rounded-full text-sm whitespace-nowrap text-gray-500 hover:text-gray-900 transition-opacity cursor-pointer ${hoveredRowId === brew.id ? 'opacity-100' : 'opacity-0'}`}
                                             onClick={(e) => {
                                               if (openNotesPopover !== brew.id) {
                                                 initializeNotesEditing(brew.id, brew.tastingNotes || '');
@@ -493,7 +493,7 @@ export function BrewsTableView({
                                         <PopoverTrigger asChild>
                                           <button
                                             type="button"
-                                            className={`inline-flex items-center gap-1 border border-dashed border-gray-300 bg-transparent hover:bg-gray-50 px-2 py-0.5 rounded-full text-sm whitespace-nowrap text-gray-600 hover:text-gray-900 transition-opacity cursor-pointer ${hoveredRowId === brew.id ? 'opacity-100' : 'opacity-0'}`}
+                                            className={`inline-flex items-center gap-1 border border-dashed border-gray-300 bg-transparent hover:bg-gray-50 px-2 py-0.5 rounded-full text-sm whitespace-nowrap text-gray-500 hover:text-gray-900 transition-opacity cursor-pointer ${hoveredRowId === brew.id ? 'opacity-100' : 'opacity-0'}`}
                                             onClick={(e) => {
                                               if (openNotesPopover !== brew.id) {
                                                 initializeNotesEditing(brew.id, brew.tastingNotes || '');
@@ -561,7 +561,7 @@ export function BrewsTableView({
                                   <PopoverArrow className="fill-white" width={20} height={10} style={{ fill: 'white' }} />
                                   <div className="space-y-3">
                                     <div>
-                                      <label className="text-xs font-medium mb-2 block text-gray-700">Notes</label>
+                                      <label className="text-xs font-medium mb-2 block text-gray-900">Notes</label>
                                       <div className="flex flex-wrap items-center gap-1.5 px-3 py-1 min-h-[36px] border border-input rounded-md bg-input-background focus-within:border-ring focus-within:ring-ring/50 focus-within:ring-[3px] transition-[color,box-shadow]">
                                         {notesEditingState[brew.id]?.pills.map((pill, index) => (
                                           <span
@@ -620,7 +620,7 @@ export function BrewsTableView({
                                                 className={`text-sm px-2 py-0.5 rounded-full border transition-colors ${
                                                   isSelected
                                                     ? 'bg-blue-100 border-blue-300 text-blue-900'
-                                                    : 'bg-white border-gray-300 text-gray-700 hover:bg-gray-50'
+                                                    : 'bg-white border-gray-300 text-gray-900 hover:bg-gray-50'
                                                 } cursor-pointer disabled:opacity-50 disabled:cursor-not-allowed`}
                                                 disabled={isSelected}
                                               >

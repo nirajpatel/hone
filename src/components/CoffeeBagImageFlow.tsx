@@ -553,7 +553,7 @@ export function CoffeeBagImageFlow({ coffees, onClose }: CoffeeBagImageFlowProps
             className="p-1.5 rounded-md hover:bg-gray-100 cursor-pointer transition-colors"
             aria-label="Close"
           >
-            <X className="w-5 h-5 text-gray-600" />
+            <X className="w-5 h-5 text-gray-500" />
           </button>
         </div>
       </div>
@@ -610,7 +610,7 @@ export function CoffeeBagImageFlow({ coffees, onClose }: CoffeeBagImageFlowProps
                   </div>
                   {/* Label */}
                   <div className="px-2 py-1.5">
-                    <p className="text-[11px] font-medium text-gray-700 leading-tight truncate">{coffee.displayRoaster || coffee.roaster}</p>
+                    <p className="text-[11px] font-medium text-gray-900 leading-tight truncate">{coffee.displayRoaster || coffee.roaster}</p>
                     <p className="text-[11px] text-gray-400 leading-tight truncate">{coffee.displayName || coffee.name}</p>
                   </div>
                 </button>
@@ -642,13 +642,13 @@ export function CoffeeBagImageFlow({ coffees, onClose }: CoffeeBagImageFlowProps
 
               {/* Reference upload */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-900 mb-2">
                   Reference Photo <span className="text-gray-400 font-normal">(optional)</span>
                 </label>
                 {uploadedImage ? (
                   <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg bg-white">
                     <img src={uploadedImage} alt="Reference" className="w-12 h-16 object-contain rounded flex-none" />
-                    <label className="cursor-pointer text-sm text-blue-600 hover:text-blue-700">
+                    <label className="text-sm text-gray-900 text-link">
                       <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
                       Change image
                     </label>
@@ -657,7 +657,7 @@ export function CoffeeBagImageFlow({ coffees, onClose }: CoffeeBagImageFlowProps
                   <label className="cursor-pointer block border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
                     <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
                     <Upload className="w-8 h-8 mx-auto text-gray-400 mb-2" />
-                    <p className="text-sm text-gray-600">Click to upload a reference bag image</p>
+                    <p className="text-sm text-gray-500">Click to upload a reference bag image</p>
                     <p className="text-xs text-gray-400 mt-1">PNG, JPG up to 10MB</p>
                   </label>
                 )}
@@ -666,12 +666,12 @@ export function CoffeeBagImageFlow({ coffees, onClose }: CoffeeBagImageFlowProps
               {/* Default prompt (backend) */}
               <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5">
                 <p className="text-xs font-medium text-gray-500 uppercase tracking-wide mb-1.5">Default prompt (backend)</p>
-                <p className="text-xs text-gray-700 leading-relaxed whitespace-pre-wrap font-mono">{DEFAULT_BAG_PROMPT}</p>
+                <p className="text-xs text-gray-900 leading-relaxed whitespace-pre-wrap font-mono">{DEFAULT_BAG_PROMPT}</p>
               </div>
 
               {/* Prompt */}
               <div>
-                <label className="block text-sm font-medium text-gray-700 mb-2">
+                <label className="block text-sm font-medium text-gray-900 mb-2">
                   Additional Prompt <span className="text-gray-400 font-normal">(optional)</span>
                 </label>
                 <textarea
@@ -689,7 +689,7 @@ export function CoffeeBagImageFlow({ coffees, onClose }: CoffeeBagImageFlowProps
                 <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-2">Coffee details</h2>
                 <div className="p-4 bg-white rounded-lg border border-gray-200 space-y-1">
                   <p className="text-base font-semibold text-gray-900">{currentCoffee?.roaster}</p>
-                  <p className="text-sm text-gray-700">{currentCoffee?.name}</p>
+                  <p className="text-sm text-gray-900">{currentCoffee?.name}</p>
                   {currentCoffee && currentCoffee.owners.length > 0 && (
                     <p className="text-sm text-gray-500">
                       User: {currentCoffee.owners.join(', ')}
@@ -709,11 +709,11 @@ export function CoffeeBagImageFlow({ coffees, onClose }: CoffeeBagImageFlowProps
                 )}
                 <div className="space-y-3">
                   <div>
-                    <p className="text-sm font-medium text-gray-700 mb-2">Generate from bag photo</p>
+                    <p className="text-sm font-medium text-gray-900 mb-2">Generate from bag photo</p>
                     {uploadedImage ? (
                       <div className="flex items-center gap-3 p-3 border border-gray-200 rounded-lg bg-white">
                         <img src={uploadedImage} alt="Uploaded" className="w-12 h-16 object-contain rounded flex-none" />
-                        <label className="cursor-pointer text-sm text-blue-600 hover:text-blue-700">
+                        <label className="text-sm text-gray-900 text-link">
                           <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
                           Change image
                         </label>
@@ -722,7 +722,7 @@ export function CoffeeBagImageFlow({ coffees, onClose }: CoffeeBagImageFlowProps
                       <label className="cursor-pointer block border-2 border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-gray-400 transition-colors">
                         <input type="file" accept="image/*" onChange={handleImageUpload} className="hidden" />
                         <Upload className="w-7 h-7 mx-auto text-gray-400 mb-2" />
-                        <p className="text-sm text-gray-600">Click to upload a bag photo</p>
+                        <p className="text-sm text-gray-500">Click to upload a bag photo</p>
                         <p className="text-xs text-gray-400 mt-1">PNG, JPG up to 10MB</p>
                       </label>
                     )}
@@ -742,7 +742,7 @@ export function CoffeeBagImageFlow({ coffees, onClose }: CoffeeBagImageFlowProps
                     >
                       <img src={defaultExistingImage} alt="Default bag" className="w-10 h-14 object-contain rounded flex-none" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-medium text-gray-800">Use default bag + add text</p>
+                        <p className="text-sm font-medium text-gray-900">Use default bag + add text</p>
                         <p className="text-xs text-gray-500 mt-1 truncate">
                           Add "{currentCoffee?.roaster}" and "{currentCoffee?.name}" in a minimalist font
                         </p>
@@ -754,9 +754,9 @@ export function CoffeeBagImageFlow({ coffees, onClose }: CoffeeBagImageFlowProps
                       <div className="flex items-center gap-4">
                         <img src={defaultExistingImage} alt="Default bag" className="w-10 h-14 object-contain rounded flex-none" />
                         <div className="flex-1 min-w-0">
-                          <p className="text-sm font-medium text-gray-800">Use default bag + add text</p>
+                          <p className="text-sm font-medium text-gray-900">Use default bag + add text</p>
                         </div>
-                        <button onClick={() => setDefaultBagSelected(false)} className="text-xs text-gray-400 hover:text-gray-600 cursor-pointer flex-shrink-0">
+                        <button onClick={() => setDefaultBagSelected(false)} className="text-xs text-gray-400 hover:text-gray-900 cursor-pointer flex-shrink-0">
                           Cancel
                         </button>
                       </div>
@@ -764,7 +764,7 @@ export function CoffeeBagImageFlow({ coffees, onClose }: CoffeeBagImageFlowProps
                   )}
 
                   <div className="rounded-lg border border-gray-200 bg-white px-4 py-4">
-                    <p className="text-sm font-medium text-gray-800 mb-3">Use your bag photo + add text</p>
+                    <p className="text-sm font-medium text-gray-900 mb-3">Use your bag photo + add text</p>
                     {coffeePhotos.length > 0 && (
                       <div className="flex gap-2 flex-wrap mb-3">
                         {coffeePhotos.map((url, i) => (
@@ -801,21 +801,21 @@ export function CoffeeBagImageFlow({ coffees, onClose }: CoffeeBagImageFlowProps
                 <h2 className="text-xs font-semibold text-gray-500 uppercase tracking-wider mb-3">Prompts</h2>
                 <div className="space-y-4">
                   <div>
-                    <p className="block text-sm font-medium text-gray-700 mb-2">Base prompt</p>
+                    <p className="block text-sm font-medium text-gray-900 mb-2">Base prompt</p>
                     {(() => {
                       const roaster = currentCoffee?.displayRoaster ?? currentCoffee?.roaster ?? '';
                       const coffeeName = currentCoffee?.displayName ?? currentCoffee?.name ?? '';
                       if (defaultBagSelected || overlayUploadedImage) {
                         return (
                           <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5">
-                            <p className="text-xs text-gray-700 leading-relaxed whitespace-pre-wrap font-mono">{TEXT_OVERLAY_PROMPT_TEMPLATE(roaster, coffeeName)}</p>
+                            <p className="text-xs text-gray-900 leading-relaxed whitespace-pre-wrap font-mono">{TEXT_OVERLAY_PROMPT_TEMPLATE(roaster, coffeeName)}</p>
                           </div>
                         );
                       }
                       if (uploadedImage) {
                         return (
                           <div className="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5">
-                            <p className="text-xs text-gray-700 leading-relaxed whitespace-pre-wrap font-mono">{REFERENCE_IMAGE_PROMPT_TEMPLATE(roaster, coffeeName)}</p>
+                            <p className="text-xs text-gray-900 leading-relaxed whitespace-pre-wrap font-mono">{REFERENCE_IMAGE_PROMPT_TEMPLATE(roaster, coffeeName)}</p>
                           </div>
                         );
                       }
@@ -827,7 +827,7 @@ export function CoffeeBagImageFlow({ coffees, onClose }: CoffeeBagImageFlowProps
                     })()}
                   </div>
                   <div>
-                    <label className="block text-sm font-medium text-gray-700 mb-2">
+                    <label className="block text-sm font-medium text-gray-900 mb-2">
                       Additional prompt <span className="text-gray-400 font-normal">(optional)</span>
                     </label>
                     <textarea

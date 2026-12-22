@@ -1,7 +1,7 @@
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { createPortal } from 'react-dom';
 import { Coffee, BrewMethod, User, Brew, CoffeeTemperature, BrewStage, Equipment } from '../types';
-import { QrCode, Loader2, History, Info, Plus, Trash2, X, ChevronDown, ChevronLeft, ChevronRight, Calendar, Thermometer, Gauge, Weight, Droplet, Clock, Scale, Mic, Check, MoreVertical, ArrowRightLeft } from 'lucide-react';
+import { QrCode, Loader2, History, Info, Plus, Trash2, X, ChevronDown, ChevronLeft, ChevronRight, Calendar, Thermometer, Gauge, Weight, Droplet, Clock, Scale, Mic, Check, MoreVertical, ArrowRightLeft, Pin, Compass } from 'lucide-react';
 import { StandardDialog } from './ui/standard-dialog';
 import { Card } from './ui/card';
 import { Button } from './ui/button';
@@ -1552,7 +1552,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                 const roastInfo = coffee.roastDate ? ` (Roasted ${coffee.roastDate})` : '';
                 toast.success(COPY.newBagScanned(coffee.roaster, coffee.name, roastInfo));
               } else {
-                toast.success(`Coffee scanned: ${coffee.roaster} - ${coffee.name}`);
+                toast.success(`Coffee scanned: ${coffee.name} · ${coffee.roaster}`);
               }
             } else {
               toast.error('QR code does not match any coffee');
@@ -1629,7 +1629,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                 const roastInfo = coffee.roastDate ? ` (Roasted ${coffee.roastDate})` : '';
                 toast.success(COPY.newBagScanned(coffee.roaster, coffee.name, roastInfo));
               } else {
-                toast.success(`Coffee scanned: ${coffee.roaster} - ${coffee.name}`);
+                toast.success(`Coffee scanned: ${coffee.name} · ${coffee.roaster}`);
               }
               closeQRScanner();
             } else {
@@ -1823,7 +1823,8 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
 
                       return {
                         value: representative.id,
-                        line1: `${representative.roaster} - ${representative.name}`,
+                        line1: representative.name,
+                        line1Muted: representative.roaster,
                         line2: `Roasted: ${formattedDate}`,
                       };
                     });
@@ -1840,7 +1841,8 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                         const lastBrew = coffeeLastBrewed.get(coffee.id);
                         result.push({
                           value: coffee.id,
-                          line1: `${coffee.roaster} - ${coffee.name}`,
+                          line1: coffee.name,
+                          line1Muted: coffee.roaster,
                           line2: lastBrew ? `Last brewed: ${formatDate(lastBrew)}` : undefined,
                         });
                       });
@@ -1855,7 +1857,8 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                         const [year, monthNum, day] = coffee.roastDate.split('-').map(Number);
                         result.push({
                           value: coffee.id,
-                          line1: `${coffee.roaster} - ${coffee.name}`,
+                          line1: coffee.name,
+                          line1Muted: coffee.roaster,
                           line2: `Roasted: ${formatDate(new Date(year, monthNum - 1, day))}`,
                         });
                       });
@@ -1868,7 +1871,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                   getDropdownLabel={(searchQuery) => getDropdownLabel(searchQuery)}
                   getDisplayValue={(id) => {
                     const coffee = coffees.find(c => c.id === id);
-                    return coffee ? `${coffee.roaster} - ${coffee.name}` : '';
+                    return coffee ? `${coffee.name} · ${coffee.roaster}` : '';
                   }}
                 />
                 <DropdownMenu open={bagDropdownOpen} onOpenChange={setBagDropdownOpen}>
@@ -1979,7 +1982,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                     {COPY.newBagAvailable}{roastLabel ? ` ${roastLabel}` : ' available'}{' · '}
                     <button
                       type="button"
-                      className="font-medium text-gray-700 underline underline-offset-2 cursor-pointer hover:text-gray-900 transition-colors"
+                      className="text-gray-900 text-link"
                       onClick={() => setBagDropdownOpen(true)}
                     >
                       Use
@@ -2108,7 +2111,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                             <button
                               type="button"
                               onClick={() => setShowBrewerDropdown(true)}
-                              className="text-xs text-blue-600 hover:text-blue-700 underline cursor-pointer ml-1 self-center"
+                              className="text-xs text-gray-900 text-link ml-1 self-center"
                             >
                               Change
                             </button>
@@ -2142,7 +2145,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                             <button
                               type="button"
                               onClick={() => setShowBrewerDropdown(true)}
-                              className="text-xs text-blue-600 hover:text-blue-700 underline cursor-pointer ml-1 self-center"
+                              className="text-xs text-gray-900 text-link ml-1 self-center"
                             >
                               Select
                             </button>
@@ -2237,7 +2240,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                           <button
                             type="button"
                             onClick={() => setShowBrewerDropdown(true)}
-                            className="text-xs text-blue-600 hover:text-blue-700 underline cursor-pointer ml-1 self-center"
+                            className="text-xs text-gray-900 text-link ml-1 self-center"
                           >
                             Change
                           </button>
@@ -2282,7 +2285,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                             <button
                               type="button"
                               onClick={() => setShowGrinderDropdown(true)}
-                              className="text-xs text-blue-600 hover:text-blue-700 underline cursor-pointer ml-1 self-center"
+                              className="text-xs text-gray-900 text-link ml-1 self-center"
                             >
                               Change
                             </button>
@@ -2316,7 +2319,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                             <button
                               type="button"
                               onClick={() => setShowGrinderDropdown(true)}
-                              className="text-xs text-blue-600 hover:text-blue-700 underline cursor-pointer ml-1 self-center"
+                              className="text-xs text-gray-900 text-link ml-1 self-center"
                             >
                               Select
                             </button>
@@ -2355,7 +2358,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                           <button
                             type="button"
                             onClick={() => setShowGrinderDropdown(true)}
-                            className="text-xs text-blue-600 hover:text-blue-700 underline cursor-pointer ml-1 self-center"
+                            className="text-xs text-gray-900 text-link ml-1 self-center"
                           >
                             Change
                           </button>
@@ -2404,10 +2407,10 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                   <div className="rounded-lg overflow-hidden" style={{ border: '1px solid #B6D3F2' }}>
                     <CollapsibleTrigger className="w-full" disabled={!canExpand}>
                       <div className={`flex items-center gap-2 px-3 py-2.5 ${canExpand ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`} style={{ backgroundColor: '#E8F1FB' }}>
-                        <span className="flex-shrink-0 leading-none">📌</span>
+                        <Pin className="w-4 h-4 text-gray-500 flex-shrink-0" />
                         <p className="text-sm text-gray-900 font-medium flex-1 text-left">
                           Baseline Brew{' '}
-                          <span className="text-gray-600 font-normal">
+                          <span className="text-gray-500 font-normal">
                             {baselineMode === 'most-recent' ? '(Most Recent)' : 
                              baselineMode === 'best' ? '(Best)' : 
                              '(Manually Selected)'}
@@ -2421,7 +2424,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                     <CollapsibleContent>
                       <div className="px-3 pt-3 pb-2.5" style={{ borderTop: '1px solid #B6D3F2' }}>
                         {!hasBrews ? (
-                          <p className="text-sm text-gray-600">
+                          <p className="text-sm text-gray-500">
                             No previous brews with this coffee and method
                           </p>
                         ) : (
@@ -2478,12 +2481,12 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                                 className={`p-1 rounded transition-colors cursor-pointer ${
                                   browseAllIndex === 0
                                     ? 'text-gray-300 cursor-not-allowed'
-                                    : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
+                                    : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
                                 }`}
                               >
                                 <ChevronLeft className="w-4 h-4" />
                               </button>
-                              <span className="text-xs text-gray-600">
+                              <span className="text-xs text-gray-500">
                                 Brew {current} of {total}
                               </span>
                               <button
@@ -2493,7 +2496,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                                 className={`p-1 rounded transition-colors cursor-pointer ${
                                   browseAllIndex >= total - 1
                                     ? 'text-gray-300 cursor-not-allowed'
-                                    : 'text-gray-500 hover:text-gray-700 hover:bg-gray-100'
+                                    : 'text-gray-500 hover:text-gray-900 hover:bg-gray-100'
                                 }`}
                               >
                                 <ChevronRight className="w-4 h-4" />
@@ -2692,7 +2695,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                   <div className="rounded-lg overflow-hidden" style={{ border: '1px solid #FFD98A' }}>
                     <CollapsibleTrigger className="w-full" disabled={!canExpand}>
                       <div className={`flex items-center gap-2 px-3 py-2.5 ${canExpand ? 'cursor-pointer' : 'cursor-not-allowed opacity-60'}`} style={{ backgroundColor: '#FFF2CC' }}>
-                        <span className="flex-shrink-0 leading-none">🧭</span>
+                        <Compass className="w-4 h-4 text-gray-500 flex-shrink-0" />
                         <p className="text-sm text-gray-900 font-medium flex-1 text-left">
                           Dial-In Guidance
                         </p>
@@ -2714,8 +2717,8 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                         <div className="text-sm text-gray-900 space-y-2">
                           {loadingSuggestions ? (
                             <div className="flex items-start gap-2">
-                              <Loader2 className="w-4 h-4 text-gray-700 animate-spin flex-shrink-0 mt-0.5" />
-                              <p className="text-sm text-gray-700">
+                              <Loader2 className="w-4 h-4 text-gray-900 animate-spin flex-shrink-0 mt-0.5" />
+                              <p className="text-sm text-gray-900">
                                 {thinkingText || 'Analyzing'}
                               </p>
                             </div>
@@ -2727,7 +2730,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                             />
                           ) : suggestionsError ? (
                             <div className="flex items-center justify-between gap-2">
-                              <p className="text-sm text-gray-700">Couldn't load guidance right now.</p>
+                              <p className="text-sm text-gray-900">Couldn't load guidance right now.</p>
                               <button
                                 type="button"
                                 className="text-sm font-medium text-gray-900 underline underline-offset-2"
@@ -2910,7 +2913,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                       }}
                       className="flex items-start gap-3"
                     >
-                      <div className={`text-sm text-gray-700 whitespace-nowrap w-16 flex-shrink-0 ${index === 0 ? 'pt-8' : 'pt-2'}`}>
+                      <div className={`text-sm text-gray-900 whitespace-nowrap w-16 flex-shrink-0 ${index === 0 ? 'pt-8' : 'pt-2'}`}>
                         Stage {index + 1}
                       </div>
                       <div className="flex-1 grid grid-cols-2 gap-2">
@@ -3085,13 +3088,13 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
 
               {quality > 0 && (
                 <div className="mt-2 flex flex-wrap gap-2 items-center">
-                  <span className="text-sm text-gray-600">Suggestions:</span>
+                  <span className="text-sm text-gray-500">Suggestions:</span>
                   {getTastingNoteSuggestions(quality).map((suggestion) => (
                     <button
                       key={suggestion}
                       type="button"
                       onClick={() => handleTastingNoteSuggestionClick(suggestion)}
-                      className="text-sm px-2 py-0.5 rounded-full border border-gray-300 bg-white hover:bg-gray-50 text-gray-700 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+                      className="text-sm px-2 py-0.5 rounded-full border border-gray-300 bg-white hover:bg-gray-50 text-gray-900 cursor-pointer transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
                       disabled={tastingNotesPills.includes(suggestion)}
                     >
                       {suggestion}
@@ -3134,7 +3137,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
               <div className="flex items-start justify-between">
                 <div>
                   <h2 className="text-lg text-gray-900 font-semibold">Previous Brews</h2>
-                  <p className="text-gray-600 mt-1">
+                  <p className="text-gray-500 mt-1">
                     {selectedCoffee.roaster} – {selectedCoffee.name} ({capitalizeBrewMethod(brewMethod)})
                   </p>
                 </div>
@@ -3162,18 +3165,18 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
 
                 return (
                   <div className="overflow-x-auto">
-                    <p className="text-sm text-gray-600 mb-3 mobile-card-instruction">
+                    <p className="text-sm text-gray-500 mb-3 mobile-card-instruction">
                       Select a previous brew to pre-fill brew inputs
                     </p>
                     <table className="w-full border-collapse previous-brews-table">
                       <thead>
                         <tr className="border-b bg-gray-50">
-                          <th className="text-left py-2 px-4 text-sm font-medium text-gray-700">Date</th>
-                          <th className="text-left py-2 px-4 text-sm font-medium text-gray-700">Temperature</th>
-                          <th className="text-left py-2 px-4 text-sm font-medium text-gray-700">Grind</th>
-                          <th className="text-left py-2 px-4 text-sm font-medium text-gray-700">Dosage</th>
-                          <th className="text-left py-2 px-4 text-sm font-medium text-gray-700">Rating</th>
-                          <th className="text-left py-2 px-4 text-sm font-medium text-gray-700">Notes</th>
+                          <th className="text-left py-2 px-4 text-sm font-medium text-gray-900">Date</th>
+                          <th className="text-left py-2 px-4 text-sm font-medium text-gray-900">Temperature</th>
+                          <th className="text-left py-2 px-4 text-sm font-medium text-gray-900">Grind</th>
+                          <th className="text-left py-2 px-4 text-sm font-medium text-gray-900">Dosage</th>
+                          <th className="text-left py-2 px-4 text-sm font-medium text-gray-900">Rating</th>
+                          <th className="text-left py-2 px-4 text-sm font-medium text-gray-900">Notes</th>
                           <th className="w-20"></th>
                         </tr>
                       </thead>

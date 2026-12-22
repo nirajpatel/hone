@@ -63,7 +63,7 @@ export function StandardDialog({
                   title
                 )}
                 {subtitle && (
-                  <div className="text-gray-600 mt-1 text-base font-normal break-words">{subtitle}</div>
+                  <div className="text-gray-500 mt-1 text-base font-normal break-words">{subtitle}</div>
                 )}
               </div>
               <div className="flex items-center gap-0 flex-shrink-0">

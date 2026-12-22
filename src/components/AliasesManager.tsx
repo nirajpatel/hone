@@ -199,7 +199,7 @@ export function AliasesManager({ open, onOpenChange, accessToken }: AliasesManag
 
           {/* ── Roaster aliases ──────────────────────────────────────────── */}
           <section>
-            <h3 className="text-sm font-semibold text-gray-700 mb-1">Roaster aliases</h3>
+            <h3 className="text-sm font-semibold text-gray-900 mb-1">Roaster aliases</h3>
             <p className="text-xs text-gray-400 mb-4">
               Map a variant roaster name to its canonical name. All coffees from the variant will resolve to the canonical roaster.
             </p>
@@ -244,7 +244,7 @@ export function AliasesManager({ open, onOpenChange, accessToken }: AliasesManag
                     key={variant}
                     className={`flex items-center justify-between px-4 py-2.5 text-sm ${i !== 0 ? 'border-t border-gray-100' : ''}`}
                   >
-                    <span className="text-gray-800">
+                    <span className="text-gray-900">
                       <span className="font-medium">{variant}</span>
                       <span className="text-gray-400 mx-2">→</span>
                       <span>{canonical}</span>
@@ -264,7 +264,7 @@ export function AliasesManager({ open, onOpenChange, accessToken }: AliasesManag
 
           {/* ── Coffee-name aliases ──────────────────────────────────────── */}
           <section>
-            <h3 className="text-sm font-semibold text-gray-700 mb-1">Coffee-name aliases</h3>
+            <h3 className="text-sm font-semibold text-gray-900 mb-1">Coffee-name aliases</h3>
             <p className="text-xs text-gray-400 mb-4">
               For a given roaster, link a variant coffee name to its canonical name.
             </p>
@@ -323,7 +323,7 @@ export function AliasesManager({ open, onOpenChange, accessToken }: AliasesManag
                       key={key}
                       className={`flex items-center justify-between px-4 py-2.5 text-sm ${i !== 0 ? 'border-t border-gray-100' : ''}`}
                     >
-                      <span className="text-gray-800">
+                      <span className="text-gray-900">
                         <span className="text-gray-400 text-xs mr-2">{roasterPart}</span>
                         <span className="font-medium">{variantName}</span>
                         <span className="text-gray-400 mx-2">→</span>

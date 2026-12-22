@@ -115,13 +115,13 @@ export function BrewsTable({
                       />
                     </div>
                   </TableCell>
-                  <TableCell className="px-6 text-sm text-gray-600">
+                  <TableCell className="px-6 text-sm text-gray-500">
                     {brew.tastingNotes ? capitalize(brew.tastingNotes) : brew.notes ? capitalize(brew.notes) : '-'}
                   </TableCell>
                   <TableCell className="px-6">
                     <DropdownMenu>
                       <DropdownMenuTrigger className="focus:outline-none focus:ring-2 focus:ring-blue-500 rounded">
-                        <MoreVertical className="h-5 w-5 text-gray-400 hover:text-gray-600" />
+                        <MoreVertical className="h-5 w-5 text-gray-400 hover:text-gray-900" />
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end">
                         {onEdit && (

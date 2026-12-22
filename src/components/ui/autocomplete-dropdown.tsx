@@ -4,6 +4,8 @@ import { Input } from './input';
 interface AutocompleteOption {
   value: string;
   line1: string;
+  /** Secondary text after line1, in gray (e.g. the roaster after a coffee name). Searched too. */
+  line1Muted?: string;
   line2?: string;
   isSectionHeader?: boolean;
 }
@@ -43,15 +45,22 @@ export function AutocompleteDropdown({
   // Get the selected option
   const selectedOption = options.find(opt => opt.value === value);
 
-  // Filter options based on search query (search by line1 which is "roaster - name")
+  // Text an option is shown and searched as: line1, then line1Muted after a middle dot
+  const fullText = (opt: AutocompleteOption) => (opt.line1Muted ? `${opt.line1} · ${opt.line1Muted}` : opt.line1);
+
+  // Filter options based on search query (line1 and line1Muted, in either order)
   const filteredOptions = searchQuery
-    ? options.filter(opt =>
-        opt.line1.toLowerCase().includes(searchQuery.toLowerCase())
-      )
+    ? options.filter(opt => {
+        const q = searchQuery.toLowerCase();
+        const texts = opt.line1Muted
+          ? [fullText(opt), `${opt.line1} ${opt.line1Muted}`, `${opt.line1Muted} ${opt.line1}`, `${opt.line1Muted} - ${opt.line1}`]
+          : [opt.line1];
+        return texts.some(t => t.toLowerCase().includes(q));
+      })
     : defaultOptions || options;
 
   // Display value in input (fall back to getDisplayValue for values not in options, e.g. after bag switch)
-  const displayValue = showDropdown ? searchQuery : (selectedOption?.line1 || (getDisplayValue ? getDisplayValue(value) : ''));
+  const displayValue = showDropdown ? searchQuery : ((selectedOption && fullText(selectedOption)) || (getDisplayValue ? getDisplayValue(value) : ''));
 
   // Highlight matching text
   const highlightMatch = (text: string, query: string) => {
@@ -296,6 +305,9 @@ export function AutocompleteDropdown({
                   <div className="flex flex-col items-start">
                     <div className="text-sm">
                       {highlightMatch(option.line1, searchQuery)}
+                      {option.line1Muted && (
+                        <span className="text-gray-500"> · {highlightMatch(option.line1Muted, searchQuery)}</span>
+                      )}
                     </div>
                     {option.line2 && (
                       <div className="text-sm text-gray-500">
