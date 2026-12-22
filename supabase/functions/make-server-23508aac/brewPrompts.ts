@@ -114,7 +114,7 @@ const byNewest = (a: Brew, b: Brew) => new Date(b.createdAt).getTime() - new Dat
 const byOldest = (a: Brew, b: Brew) => -byNewest(a, b);
 
 export function qualityLabel(q: number | undefined): string {
-  return q === 1 ? 'Bad' : q === 2 ? 'Decent' : q === 3 ? 'Excellent' : 'Not rated';
+  return q === 1 ? 'Bad' : q === 2 ? 'Decent' : q === 3 ? 'Exceptional' : 'Not rated';
 }
 
 /** The brew's local calendar date (timezoneOffset is getTimezoneOffset(): UTC minus local). */
@@ -609,7 +609,7 @@ export function buildGrindCheck(args: {
 
   // Best brew of this coffee at about this grind.
   const best = others.filter((b) => b.quality === 3).sort(byNewest)[0];
-  if (best && Math.abs(grindNum(best) - base) <= tol + 1e-9) reasons.push(`an Excellent brew on ${formatBrewDate(best, false)} used about this grind`);
+  if (best && Math.abs(grindNum(best) - base) <= tol + 1e-9) reasons.push(`an Exceptional brew on ${formatBrewDate(best, false)} used about this grind`);
 
   // Time against the brewer's good brews at a similar ratio (yield changes time as much as grind).
   const ratioBand = method === 'espresso' ? 0.25 : 1;
@@ -852,15 +852,15 @@ export function buildBrewRules(brewMethod: string): string {
   return `
 HOW TO DECIDE (work through these in order):
 
-1. The brew to improve: the brew marked ⭐ BASELINE. Call it "the baseline brew". Refer to other brews by description ("an earlier Excellent brew"), never by number; the brewer can't see brew numbers.
+1. The brew to improve: the brew marked ⭐ BASELINE. Call it "the baseline brew". Refer to other brews by description ("an earlier Exceptional brew"), never by number; the brewer can't see brew numbers.
 
 2. What went wrong: name ONE primary failure mode, what went wrong and its most likely cause, using only what the records support.
    - Time is part of the outcome. When it is clearly off for this recipe, wrong-speed or uneven flow is the first cause to weigh for the taste notes.
    - Work it out from the baseline brew, not from earlier diagnoses. If the same diagnosis has repeated across brews despite changes, it is probably wrong: look for another cause.
    - Unrated baseline: the cup is gone, so don't guess how it tasted or ask to re-taste or rate it. Judge it by the rated brews around it (step 3).
 
-3. Hold or move. The goal is Excellent, so Decent is not a reason to hold.
-   - Hold (repeat the baseline settings) only when the baseline is Excellent, or when it is a single Bad cup at settings that were Decent or better before and its notes name no new defect. Never hold twice in a row, or just to collect a rating.
+3. Hold or move. The goal is Exceptional, so Decent is not a reason to hold.
+   - Hold (repeat the baseline settings) only when the baseline is Exceptional, or when it is a single Bad cup at settings that were Decent or better before and its notes name no new defect. Never hold twice in a row, or just to collect a rating.
    - Otherwise move. If an earlier brew of this coffee was rated higher than the baseline, move toward its settings, starting with the parameter most likely behind the difference (compare relative changes, not raw numbers). Returning to a proven recipe counts as one change, even when it restores more than one parameter.
    - Unrated baseline: count every Decent or better brew as rated higher (the most recent when tied). Hold only if the best rated brews used these settings. If the baseline already matches them, or nothing is rated Decent, keep fixing the last recorded defect.
    - Mixed results at the same settings point to execution or bean variance, not the recipe. Name a recipe cause only when it is the single recorded difference, and don't let the mix stop a move toward a better-rated brew.
@@ -910,7 +910,7 @@ export function buildImprovementPrompt(ctx: GuidanceContext): { system: string; 
     'You are an expert barista analyzing the brew history for one coffee to choose the next change.',
     coffeeBlock(ctx),
     ...(ctx.grinderLine ? [`GRINDER: ${ctx.grinderLine}`] : []),
-    'GOAL: Help achieve an excellent rating (3/3 stars) with a well-rounded, balanced cup of coffee.',
+    'GOAL: Help achieve an Exceptional rating (3/3 stars) with a well-rounded, balanced cup of coffee.',
     `BREW HISTORY (most recent first; ⭐ BASELINE is the brew to improve, 🏆 BEST is the best recorded brew):\n${ctx.historyRows.join('\n')}`,
   ];
   if (ctx.ledger.length) {
@@ -976,7 +976,7 @@ export const IMPROVEMENT_SCHEMA = {
   properties: {
     summary: {
       type: 'string',
-      description: "One or two short sentences, under 30 words in all: how the baseline cup turned out (its rating and the tasting notes that matter) and what was missing or wrong. When the baseline is unrated, don't say so (the app already does); describe the rated cup you're working from, e.g. 'Your last rated shot was Decent, round and nutty with a dry finish.' Don't describe the fix or list settings. No hedging language like 'likely', 'suggests', 'step in the right direction'.",
+      description: "One or two short sentences, under 30 words in all: how the baseline cup turned out (its rating and the tasting notes that matter) and what was missing or wrong. When the baseline is unrated, don't say so (the app already does); describe the rated cup you're working from. Don't describe the fix or list settings. No hedging language like 'likely', 'suggests', 'step in the right direction'.",
     },
     primaryIssue: {
       type: 'string',
@@ -1003,9 +1003,9 @@ export const IMPROVEMENT_SCHEMA = {
           parameter: { type: 'string', description: 'Parameter name.' },
           action: { type: 'string', description: 'Action with specific magnitude, starting with an imperative verb (no period at end).' },
           newValue: { type: 'string', description: "The changed parameter's new value, written the way the brew history writes that parameter: grind exactly as the history writes it (same notation), dose and final weight in grams (e.g. '235g'), water temperature in °F (e.g. '208°F'), steep time like '4m 30s'. One value, not a range. Empty string when holding (repeating the baseline settings) or when the change has no single value, such as a pour pattern." },
-          effect: { type: 'string', description: "One short sentence, under 20 words, on what the brewer should taste, starting with 'This should' (no period at end). When the change moves the shot or drawdown time, include the expected time, e.g. 'This should slow the drawdown to about 3m 05s and add the sweetness that was missing'." },
+          effect: { type: 'string', description: "One short sentence, under 20 words, on what the brewer should taste, starting with 'This should' (no period at end). When the change moves the shot or drawdown time, include the expected time." },
           reasoning: { type: 'string', description: "One short sentence, under 25 words, on why this change, from the brew history. Don't repeat the summary, the time range, or which settings stay the same. No brew numbers or dates (no period at end)." },
-          explanation: { type: 'string', description: "What the brewer reads under the change: a short narrative in two complete sentences, under 35 words, the way a good barista would explain it across the counter. First sentence: what they should taste, in their tasting-note words; when the change moves the shot or drawdown time, mention the expected time as something to check. Second sentence: the one fact from the history that makes this the right move, and it must link that fact to this change, so the brewer sees why the fact points here. No sentence fragments or strings of adjectives, no stacking several reasons, no long 'since … and …' chains, and never why another setting stays the same. E.g. 'This should bring out the berry sweetness and round out the body. Every shot so far has been at 198°F and none reached Excellent, so a little more heat is the next thing to try.'" },
+          explanation: { type: 'string', description: "What the brewer reads under the change: a short narrative in two complete sentences, under 35 words, the way a good barista would explain it across the counter. First sentence: what they should taste, in their tasting-note words; when the change moves the shot or drawdown time, mention the expected time as something to check. Second sentence: the one fact from the history that makes this the right move, and it must link that fact to this change, so the brewer sees why the fact points here. No sentence fragments or strings of adjectives, no stacking several reasons, no long 'since … and …' chains, and never why another setting stays the same." },
           confidence: CONFIDENCE,
         },
       },

@@ -1,5 +1,6 @@
 import { useState, type ReactNode } from 'react';
-import { ArrowRight, ChevronDown, ChevronRight } from 'lucide-react';
+import { ArrowRight, Check, ChevronDown, ChevronRight } from 'lucide-react';
+import { Button } from './ui/button';
 import type { Brew, BrewMethod } from '../types';
 import { formatTime } from './TimeInput';
 import { supportsStages } from '../utils/brewMethods';
@@ -175,6 +176,29 @@ function buildChange(s: AISuggestionsData['suggestions'][number], baseline: Brew
 
 const HOLD_ACTION = /^(repeat|keep|hold|stick with|brew (it|this|the same)|use the same|no change)/i;
 
+/**
+ * Form values the recommended change sets, for New Brew's Apply button. Only settings New Brew prefills from the
+ * baseline (grind, dose, water temperature); final weight, times and stages are measured while brewing, so a change
+ * to those gets no button. Null when there's nothing to fill in.
+ */
+export type RecommendedValues = Partial<Record<'grind' | 'dose' | 'temp', string>>;
+
+export function recommendedValues(suggestions: GuidanceData | null | undefined, baseline: Brew | null | undefined): RecommendedValues | null {
+  if (!suggestions || typeof suggestions === 'string' || !('suggestions' in suggestions) || !baseline) return null;
+  const s = suggestions.suggestions?.[0];
+  if (!s || s.newValue === '' || HOLD_ACTION.test(s.action.trim()) || baseline.quality === 3) return null;
+  const change = buildChange(s, baseline);
+  const raw = newValueFor(s);
+  if (!change.to || !raw || !change.key) return null;
+  const n = num(raw);
+  switch (change.key) {
+    case 'grind': return { grind: raw.replace(/\s*clicks?$/i, '').trim() };
+    case 'dose': return n === null ? null : { dose: String(n) };
+    case 'temp': return n === null ? null : { temp: String(n) };
+    default: return null;
+  }
+}
+
 // ---------------------------------------------------------------------------
 // Pieces
 // ---------------------------------------------------------------------------
@@ -286,6 +310,28 @@ function SectionLabel({ text, variant }: { text: string; variant: 'sentence' | '
   return <p className="text-sm text-gray-500" style={{ marginBottom: 6 }}>{text}</p>;
 }
 
+function ApplyControl({ applied, onApply, onUndo, full = false }: { applied: boolean; onApply: () => void; onUndo?: () => void; full?: boolean }) {
+  if (applied) {
+    return (
+      <span className={`flex items-center gap-1.5 text-sm text-gray-500 ${full ? 'justify-center' : ''}`} style={{ height: 32 }}>
+        <Check className="w-4 h-4" />
+        Applied to the recipe below
+        {onUndo && (
+          <>
+            <span aria-hidden>·</span>
+            <button type="button" className="text-gray-900 text-link" onClick={onUndo}>Undo</button>
+          </>
+        )}
+      </span>
+    );
+  }
+  return (
+    <Button type="button" variant="outline" size="sm" className={`cursor-pointer bg-white ${full ? 'w-full' : ''}`} onClick={onApply}>
+      Apply to recipe
+    </Button>
+  );
+}
+
 function RestOfRecipe({ rows }: { rows: RecipeRow[] }) {
   const [open, setOpen] = useState(false);
   const [hover, setHover] = useState(false);
@@ -355,6 +401,13 @@ interface DialInGuidanceCardProps {
   recipeLabel?: boolean;
   /** How strongly the change stands out. Default: dark summary, gray "Recommended change" label, dark setting name in the gray box. */
   emphasis?: Emphasis;
+  /** New Brew: fill the form with the recommended values. Shows an Apply button when set. */
+  onApply?: () => void;
+  /** The recommended values are in the form; shows "Applied" with Undo. */
+  applied?: boolean;
+  onUndoApply?: () => void;
+  /** Where the Apply button sits (design options). */
+  applyPlacement?: 'inside' | 'inside-left' | 'below';
 }
 
 /** How strongly the recommended change stands out from the summary (design options). */
@@ -378,7 +431,7 @@ export type ChangeHeading =
   | { style: 'label' | 'caps' | 'inside'; text: string }
   | { style: 'headline' };
 
-export function DialInGuidanceCard({ suggestions, baseline, onRateBaseline, rateLabel, changeHeading = { style: 'label', text: 'Recommended change' }, explanationStyle = 'sentences', emphasis = 'swap', labelStyle = 'sentence', recipeLabel = false }: DialInGuidanceCardProps) {
+export function DialInGuidanceCard({ suggestions, baseline, onRateBaseline, rateLabel, changeHeading = { style: 'label', text: 'Recommended change' }, explanationStyle = 'sentences', emphasis = 'swap', labelStyle = 'sentence', recipeLabel = false, onApply, applied = false, onUndoApply, applyPlacement = 'inside-left' }: DialInGuidanceCardProps) {
   const em = EMPHASIS[emphasis];
   // Excellent baseline: the server answers "dialed in" without a model call
   if (typeof suggestions === 'string') {
@@ -498,7 +551,17 @@ export function DialInGuidanceCard({ suggestions, baseline, onRateBaseline, rate
           </div>
         )}
         <Explanation s={s} layout={explanationStyle} />
+        {onApply && change.to && applyPlacement !== 'below' && (
+          <div className={`flex ${applyPlacement === 'inside-left' ? 'justify-start' : 'justify-end'}`} style={{ marginTop: 10 }}>
+            <ApplyControl applied={applied} onApply={onApply} onUndo={onUndoApply} />
+          </div>
+        )}
       </div>
+      {onApply && change.to && applyPlacement === 'below' && (
+        <div style={{ marginTop: 8 }}>
+          <ApplyControl applied={applied} onApply={onApply} onUndo={onUndoApply} full />
+        </div>
+      )}
       </div>
 
       <RestOfRecipe rows={rest} />

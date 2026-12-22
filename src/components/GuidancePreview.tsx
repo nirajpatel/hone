@@ -7,7 +7,7 @@ import { AutocompleteDropdown } from './ui/autocomplete-dropdown';
 import honeLogo from '../assets/hone-logo.svg';
 import coffeeBeansImage from '../assets/coffee-beans.webp';
 import type { Brew } from '../types';
-import { DialInGuidanceCard, type ChangeHeading, type Emphasis, type ExplanationStyle, type GuidanceData } from './DialInGuidance';
+import { DialInGuidanceCard, recommendedValues, type ChangeHeading, type Emphasis, type ExplanationStyle, type GuidanceData } from './DialInGuidance';
 import { TrendBadge, guidanceTrend } from './TrendBadge';
 
 const day = (n: number) => new Date(Date.UTC(2026, 11, n, 15)).toISOString();
@@ -535,6 +535,54 @@ function DetailEmptyOptions({ samples }: { samples: Case[] }) {
   );
 }
 
+function ApplyDemo({ c, placement, start }: { c: Case; placement: 'inside' | 'inside-left' | 'below'; start: boolean }) {
+  const [applied, setApplied] = useState(start);
+  return (
+    <div className="rounded-lg overflow-hidden bg-white" style={{ border: '1px solid #FFD98A', width: 380 }}>
+      <div className="flex items-center gap-2 px-3 py-2.5" style={{ backgroundColor: '#FFF2CC' }}>
+        <Compass className="w-4 h-4 text-gray-500 flex-shrink-0" />
+        <p className="text-sm text-gray-900 font-medium flex-1 text-left">Dial-In Guidance</p>
+        <ChevronDown className="w-4 h-4 text-gray-900 rotate-180" />
+      </div>
+      <div className="px-3 pt-3 pb-2.5" style={{ borderTop: '1px solid #FFD98A' }}>
+        <DialInGuidanceCard suggestions={c.data} baseline={c.baseline} onRateBaseline={() => {}} onApply={recommendedValues(c.data, c.baseline) ? () => setApplied(true) : undefined} applied={applied} onUndoApply={() => setApplied(false)} applyPlacement={placement} />
+      </div>
+    </div>
+  );
+}
+
+function ApplyOptions({ samples }: { samples: Case[] }) {
+  const withValue = samples.filter((r) => typeof r.data !== 'string' && 'suggestions' in r.data && !!r.data.suggestions[0]?.newValue);
+  const simple = withValue.find((r) => /temp|grind/i.test((r.data as any).suggestions[0].parameter)) || withValue[0];
+  const knock = withValue.find((r) => /weight|yield|dos/i.test((r.data as any).suggestions[0].parameter));
+  if (!simple) return <p className="text-sm text-gray-500">Loading real samples…</p>;
+  const rows: Array<[string, Case]> = [['One setting', simple], ...(knock ? [['With knock-on values', knock] as [string, Case]] : [])];
+  const cols: Array<[string, 'inside' | 'inside-left' | 'below', boolean]> = [
+    ['A1 · Inside, bottom right', 'inside', false], ['A1 · After tapping', 'inside', true],
+    ['A3 · Inside, bottom left', 'inside-left', false], ['A3 · After tapping', 'inside-left', true],
+    ['A2 · Below the box, full width', 'below', false], ['A2 · After tapping', 'below', true],
+  ];
+  return (
+    <div>
+      <h1 className="text-xl text-gray-900 mb-1" style={{ fontWeight: 'var(--font-weight-semibold)' }}>Apply to recipe</h1>
+      <p className="text-sm text-gray-600 mb-6">Real guidance. Apply fills grind, dose or water temperature in the form below; Undo puts the baseline values back. Final weight, times and stages are measured while brewing, so those changes get no button. Buttons work here.</p>
+      {rows.map(([label, c]) => (
+        <div key={label} className="mb-8">
+          <p className="text-xs text-gray-500 uppercase mb-3" style={{ letterSpacing: '0.04em' }}>{label}</p>
+          <div className="flex gap-5 items-start">
+            {cols.map(([t, placement, start]) => (
+              <div key={t}>
+                <p className="text-sm text-gray-900 mb-2" style={{ fontWeight: 'var(--font-weight-medium)' }}>{t}</p>
+                <ApplyDemo c={c} placement={placement} start={start} />
+              </div>
+            ))}
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+}
+
 function IconOptions() {
   const col = (title: string, note: string, children: React.ReactNode) => (
     <div style={{ width: 390 }}>
@@ -690,6 +738,9 @@ export function GuidancePreview() {
       .catch(() => setReal([]));
   }, []);
   const show = new URLSearchParams(location.search).get('guidance-preview');
+  if (show === 'apply') {
+    return <div className="min-h-screen bg-gray-100 p-6"><ApplyOptions samples={real} /></div>;
+  }
   if (show === 'detail') {
     return <div className="min-h-screen bg-gray-100 p-6"><DetailEmptyOptions samples={real} /></div>;
   }

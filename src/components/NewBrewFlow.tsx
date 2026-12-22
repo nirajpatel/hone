@@ -30,7 +30,7 @@ import { BrewEquipmentIcon } from './icons/BrewEquipmentIcon';
 import { GrinderIcon } from './icons/GrinderIcon';
 import { getTastingNoteSuggestions, capitalize } from '../utils/tastingNotes';
 import { getAllBrewMethodConfigs, supportsStages } from '../utils/brewMethods';
-import { DialInGuidanceCard, type AISuggestionsData, type FirstTimeSuggestionsData } from './DialInGuidance';
+import { DialInGuidanceCard, recommendedValues, type AISuggestionsData, type FirstTimeSuggestionsData } from './DialInGuidance';
 import { TrendBadge, guidanceTrend, GUIDANCE_TREND_TITLE } from './TrendBadge';
 import { VoiceStagesMode } from './VoiceStagesMode';
 import { useVoiceRecognition } from '../hooks/useVoiceRecognition';
@@ -227,6 +227,9 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
   const [loadingSuggestions, setLoadingSuggestions] = useState(false);
   // Shown instead of the "click to load" placeholder when the request fails, with a retry.
   const [suggestionsError, setSuggestionsError] = useState(false);
+  // Form values before "Apply to recipe", so Undo can put them back
+  // (tagged with the values applied, so a guidance refresh with the same advice keeps Undo, and new advice drops it)
+  const [beforeApply, setBeforeApply] = useState<{ key: string; grindSetting: string; dosage: string; waterTemp: string } | null>(null);
   const [suggestionsRetry, setSuggestionsRetry] = useState(0);
   const [thinkingText, setThinkingText] = useState<string>('');
   const lastSuggestionCoffeeIdRef = useRef<string>('');
@@ -1426,6 +1429,39 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
       const matching = getMatchingBrews();
       return matching.length > 0 ? matching[browseAllIndex] : null;
     }
+  };
+
+  // "Apply to recipe": fill the prefilled settings (grind, dose, water temperature) with the recommended values
+  // A connected machine reports the water temperature live and overwrites the field, so it isn't ours to fill
+  const machineSetsTemp = !isEditMode && machineStatus?.coffeeBoilerTemp !== undefined && machineStatus?.coffeeBoilerTemp !== null;
+  const recommended = (() => {
+    const values = recommendedValues(suggestions, getBaselineBrew());
+    if (!values) return null;
+    if (machineSetsTemp) delete values.temp;
+    return Object.keys(values).length ? values : null;
+  })();
+  const recommendedKey = recommended ? JSON.stringify(recommended) : '';
+  const sameValue = (a: string, b: string) => {
+    const x = parseFloat(a), y = parseFloat(b);
+    return Number.isFinite(x) && Number.isFinite(y) && /^[\d.\s]+$/.test(a.trim()) && /^[\d.\s]+$/.test(b.trim()) ? Math.abs(x - y) < 1e-9 : a.trim() === b.trim();
+  };
+  const recommendedApplied = !!recommended
+    && (recommended.grind === undefined || sameValue(grindSetting, recommended.grind))
+    && (recommended.dose === undefined || sameValue(dosage, recommended.dose))
+    && (recommended.temp === undefined || sameValue(waterTemp, recommended.temp));
+  const applyRecommended = () => {
+    if (!recommended) return;
+    setBeforeApply({ key: recommendedKey, grindSetting, dosage, waterTemp });
+    if (recommended.grind !== undefined) setGrindSetting(recommended.grind);
+    if (recommended.dose !== undefined) setDosage(recommended.dose);
+    if (recommended.temp !== undefined) setWaterTemp(recommended.temp);
+  };
+  const undoRecommended = () => {
+    if (!beforeApply) return;
+    setGrindSetting(beforeApply.grindSetting);
+    setDosage(beforeApply.dosage);
+    setWaterTemp(beforeApply.waterTemp);
+    setBeforeApply(null);
   };
 
   const applyBaselineBrew = (brew: Brew | null) => {
@@ -2727,6 +2763,9 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
                               suggestions={suggestions}
                               baseline={getBaselineBrew()}
                               onRateBaseline={onRateBrew ? () => { const b = getBaselineBrew(); if (b) onRateBrew(b); } : undefined}
+                              onApply={recommended ? applyRecommended : undefined}
+                              applied={recommendedApplied}
+                              onUndoApply={beforeApply && beforeApply.key === recommendedKey ? undoRecommended : undefined}
                             />
                           ) : suggestionsError ? (
                             <div className="flex items-center justify-between gap-2">
