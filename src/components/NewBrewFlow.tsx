@@ -30,6 +30,7 @@ import { BrewEquipmentIcon } from './icons/BrewEquipmentIcon';
 import { GrinderIcon } from './icons/GrinderIcon';
 import { getTastingNoteSuggestions, capitalize } from '../utils/tastingNotes';
 import { getAllBrewMethodConfigs, supportsStages } from '../utils/brewMethods';
+import { saveHint } from '../utils/saveHint';
 import { DialInGuidanceCard, recommendedValues, type AISuggestionsData, type FirstTimeSuggestionsData } from './DialInGuidance';
 import { TrendBadge, guidanceTrend, GUIDANCE_TREND_TITLE } from './TrendBadge';
 import { VoiceStagesMode } from './VoiceStagesMode';
@@ -1779,6 +1780,11 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
         onOpenChange={(open) => !open && onClose()}
         title={isEditMode ? 'Edit Brew Details' : 'New Brew'}
         footerContent={
+          <>
+          {!canSave && !isSaving && (() => {
+            const hint = saveHint({ coffeeId, brewMethod, userId, coffeeTemperature, grindSetting, dosage, brewTime, finalWeight, stages });
+            return hint ? <p className="text-xs text-gray-500 text-center" style={{ marginTop: -4, marginBottom: 10 }}>{hint}</p> : null;
+          })()}
           <div className="flex gap-3">
             <Button variant="outline" onClick={onClose} className="cursor-pointer" disabled={isSaving}>
               Cancel
@@ -1794,6 +1800,7 @@ export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, ac
               )}
             </Button>
           </div>
+          </>
         }
       >
         <div>

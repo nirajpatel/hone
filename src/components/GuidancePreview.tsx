@@ -3,6 +3,8 @@
 import { useEffect, useState } from 'react';
 import { ChevronDown, Pin, Compass, ThumbsDown, ThumbsUp, Flame, MoreVertical } from 'lucide-react';
 import { Button } from './ui/button';
+import { BrewsTimelineView } from './BrewsTimelineView';
+import { saveHint, type SaveHintInput } from '../utils/saveHint';
 import { AutocompleteDropdown } from './ui/autocomplete-dropdown';
 import honeLogo from '../assets/hone-logo.svg';
 import coffeeBeansImage from '../assets/coffee-beans.webp';
@@ -583,6 +585,60 @@ function ApplyOptions({ samples }: { samples: Case[] }) {
   );
 }
 
+function TimelinePreview() {
+  const notes = ['sour, thin', 'sour, bright', 'sweet, juicy, bright, floral', '', 'balanced, sweet, syrupy', 'bitter, dry'];
+  const quality = [1, 1, 2, 0, 3, 2];
+  const tl: Brew[] = quality.map((q, i) => ({ ...base, id: `t${i}`, quality: q || undefined, tastingNotes: notes[i], createdAt: day(10 + i) } as Brew));
+  const coffees = [{ id: 'c1', name: 'Kiambu', roaster: 'Sey', roastDate: '2026-11-20', createdAt: day(1) }] as any;
+  return (
+    <div style={{ maxWidth: 900 }}>
+      <BrewsTimelineView brews={tl} coffees={coffees} users={[{ id: 'u1', name: 'You' } as any]} filterMethod="all" onFilterMethodChange={() => {}} onNewBrew={() => {}} onSelectBrew={() => {}} equipment={[]} />
+    </div>
+  );
+}
+
+function SaveFooter({ f }: { f: SaveHintInput }) {
+  const hint = saveHint(f);
+  return (
+    <div className="bg-white rounded-b-lg" style={{ width: 380 }}>
+      <div className="border-t border-gray-200 px-6 pt-4 pb-5">
+        {hint && <p className="text-xs text-gray-500 text-center" style={{ marginTop: -4, marginBottom: 10 }}>{hint}</p>}
+        <div className="flex gap-3">
+          <Button variant="outline" className="cursor-pointer">Cancel</Button>
+          <Button disabled={!!hint} className="flex-1 cursor-pointer">Save Brew</Button>
+        </div>
+      </div>
+    </div>
+  );
+}
+
+function SaveHintOptions() {
+  const full: SaveHintInput = { coffeeId: 'c1', brewMethod: 'espresso', userId: 'u1', coffeeTemperature: 'frozen', grindSetting: '20', dosage: '18.2', brewTime: '28', finalWeight: '36', stages: [{ endTime: '', endWeight: '' }] };
+  const cases: Array<[string, SaveHintInput]> = [
+    ['Espresso, before brewing (the usual case)', { ...full, brewTime: '', finalWeight: '' }],
+    ['Espresso, time filled, weight not yet', { ...full, finalWeight: '' }],
+    ['Pour over, before brewing', { ...full, brewMethod: 'pour over', brewTime: '', finalWeight: '' }],
+    ['Immersion, before brewing', { ...full, brewMethod: 'immersion', brewTime: '', finalWeight: '' }],
+    ['New coffee with no history: grind and dose empty', { ...full, grindSetting: '', dosage: '', brewTime: '', finalWeight: '' }],
+    ['Three or more settings missing', { ...full, coffeeTemperature: '', grindSetting: '', dosage: '', brewTime: '', finalWeight: '' }],
+    ['Everything filled: Save is on, no line', full],
+  ];
+  return (
+    <div>
+      <h1 className="text-xl text-gray-900 mb-1" style={{ fontWeight: 'var(--font-weight-semibold)' }}>New Brew · why Save is off</h1>
+      <p className="text-sm text-gray-600 mb-6">The bottom of the New Brew dialog. The line uses the same rules as the real form.</p>
+      <div className="grid gap-6" style={{ gridTemplateColumns: 'repeat(3, 380px)' }}>
+        {cases.map(([label, f]) => (
+          <div key={label}>
+            <p className="text-sm text-gray-900 mb-2" style={{ fontWeight: 'var(--font-weight-medium)' }}>{label}</p>
+            <SaveFooter f={f} />
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
+
 function IconOptions() {
   const col = (title: string, note: string, children: React.ReactNode) => (
     <div style={{ width: 390 }}>
@@ -738,6 +794,12 @@ export function GuidancePreview() {
       .catch(() => setReal([]));
   }, []);
   const show = new URLSearchParams(location.search).get('guidance-preview');
+  if (show === 'save') {
+    return <div className="min-h-screen bg-gray-100 p-6"><SaveHintOptions /></div>;
+  }
+  if (show === 'timeline') {
+    return <div className="min-h-screen bg-gray-50 p-6"><TimelinePreview /></div>;
+  }
   if (show === 'apply') {
     return <div className="min-h-screen bg-gray-100 p-6"><ApplyOptions samples={real} /></div>;
   }

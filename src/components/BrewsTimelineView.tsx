@@ -4,7 +4,8 @@ import { Button } from './ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
 import { MoreVertical, Pencil, Trash2, Copy, Check, Plus } from 'lucide-react';
 import { TrendBadge, calculateTrend, type Trend } from './TrendBadge';
-import { getRatingEmoji, capitalizeBrewMethod } from '../utils/formatters';
+import { getRatingEmoji, getRatingText, capitalizeBrewMethod } from '../utils/formatters';
+import { Tooltip, TooltipContent, TooltipTrigger } from './ui/tooltip';
 import { getAllBrewMethodConfigs } from '../utils/brewMethods';
 import { BrewsToolbar } from './BrewsToolbar';
 import { BrewsEmptyState } from './BrewsEmptyState';
@@ -366,6 +367,20 @@ interface TimelineRowProps {
   coffeeId?: string;
   brewMethod?: BrewMethod;
   onAddExtraction?: (coffeeId: string, brewMethod: BrewMethod) => void;
+}
+
+/** Hover text for a timeline dot: the rating (emoji and word), then up to three tasting notes on a second line. */
+function dotTooltip(brew: Brew): React.ReactNode {
+  if (!brew.quality) return 'Not rated · Click to rate';
+  const notes = (brew.tastingNotes || '').split(',').map((n) => n.trim()).filter(Boolean);
+  const shown = notes.slice(0, 3).map((n, i) => (i === 0 ? n.charAt(0).toUpperCase() + n.slice(1) : n.toLowerCase())).join(', ');
+  const more = notes.length > 3 ? ` +${notes.length - 3}` : '';
+  return (
+    <>
+      <span className="block">{getRatingEmoji(brew.quality)} {getRatingText(brew.quality)}</span>
+      {shown && <span className="block text-gray-300">{shown}{more}</span>}
+    </>
+  );
 }
 
 function TimelineRow({ entranceIndex = 0, brews, onSelectBrew, formatNodeDateTime, coffeeId, brewMethod, onAddExtraction }: TimelineRowProps) {
@@ -1275,26 +1290,30 @@ function TimelineRow({ entranceIndex = 0, brews, onSelectBrew, formatNodeDateTim
                         className="flex flex-col items-center min-w-[60px] md:min-w-[80px]"
                         style={{ opacity: nodeOpacity, transition: 'opacity 0.2s' }}
                       >
-                        {/* Node Circle - centered on the curve */}
-                        <button
-                          data-tl-dot
-                          onClick={() => onSelectBrew(brew)}
-                          className={`w-2.5 h-2.5 rounded-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 relative z-10 border-2 ${
-                            isUnrated 
-                              ? 'bg-white border-gray-400' 
-                              : `${dotColor} ${dotBorderColor} ${isNewest && animationPhase === 'done' ? 'animate-radiate' : ''}`
-                          }`}
-                          style={{ 
-                            marginTop: `${yPos - 5}px`,
-                            backgroundColor: isUnrated ? '#fff' : undefined,
-                            ...(brew.quality === 2 ? {
-                              backgroundColor: 'oklch(0.76 0.18 88.84)',
-                              borderColor: 'oklch(0.76 0.18 88.84)'
-                            } : {})
-                          }}
-                          title={isUnrated ? 'Click to rate this brew' : ''}
-                        >
-                        </button>
+                        {/* Node Circle - centered on the curve. Desktop: the dot nearest the pointer shows its rating and notes. */}
+                        <Tooltip open={!isMobile && hoveredNodeIndex === index}>
+                          <TooltipTrigger asChild>
+                            <button
+                              data-tl-dot
+                              onClick={() => onSelectBrew(brew)}
+                              className={`w-2.5 h-2.5 rounded-full cursor-pointer focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-gray-900 relative z-10 border-2 ${
+                                isUnrated 
+                                  ? 'bg-white border-gray-400' 
+                                  : `${dotColor} ${dotBorderColor} ${isNewest && animationPhase === 'done' ? 'animate-radiate' : ''}`
+                              }`}
+                              style={{ 
+                                marginTop: `${yPos - 5}px`,
+                                backgroundColor: isUnrated ? '#fff' : undefined,
+                                ...(brew.quality === 2 ? {
+                                  backgroundColor: 'oklch(0.76 0.18 88.84)',
+                                  borderColor: 'oklch(0.76 0.18 88.84)'
+                                } : {})
+                              }}
+                            >
+                            </button>
+                          </TooltipTrigger>
+                          <TooltipContent side="top" sideOffset={6} className="text-center">{dotTooltip(brew)}</TooltipContent>
+                        </Tooltip>
                       </div>
                   );
                 })}
