@@ -11,8 +11,15 @@ document.addEventListener("mousedown", (e) => {
   if ((style.userSelect || style.webkitUserSelect) === "none") e.preventDefault();
 }, true);
 
-createRoot(document.getElementById("root")!).render(
-  <ErrorBoundary>
-    <App />
-  </ErrorBoundary>
-);
+const root = createRoot(document.getElementById("root")!);
+
+// Dev-only: /?guidance-preview shows Dial-In Guidance in every state without signing in.
+if (import.meta.env.DEV && new URLSearchParams(location.search).has("guidance-preview")) {
+  import("./components/GuidancePreview").then(({ GuidancePreview }) => root.render(<GuidancePreview />));
+} else {
+  root.render(
+    <ErrorBoundary>
+      <App />
+    </ErrorBoundary>
+  );
+}

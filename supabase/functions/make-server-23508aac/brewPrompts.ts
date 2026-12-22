@@ -862,7 +862,7 @@ HOW TO DECIDE (work through these in order):
 3. Hold or move. The goal is Excellent, so Decent is not a reason to hold.
    - Hold (repeat the baseline settings) only when the baseline is Excellent, or when it is a single Bad cup at settings that were Decent or better before and its notes name no new defect. Never hold twice in a row, or just to collect a rating.
    - Otherwise move. If an earlier brew of this coffee was rated higher than the baseline, move toward its settings, starting with the parameter most likely behind the difference (compare relative changes, not raw numbers). Returning to a proven recipe counts as one change, even when it restores more than one parameter.
-   - Unrated baseline: count every Decent or better brew as rated higher (the most recent when tied). Hold only if the best rated brews used these settings. If the baseline already matches them, or nothing is rated Decent, keep fixing the last recorded defect. You may add one alternative for the opposite outcome, such as which earlier setting to return to if the cup turned out the other way.
+   - Unrated baseline: count every Decent or better brew as rated higher (the most recent when tied). Hold only if the best rated brews used these settings. If the baseline already matches them, or nothing is rated Decent, keep fixing the last recorded defect.
    - Mixed results at the same settings point to execution or bean variance, not the recipe. Name a recipe cause only when it is the single recorded difference, and don't let the mix stop a move toward a better-rated brew.
 
 4. Which parameter: change the one whose effect best explains the failure mode, given what the history shows has and has not worked. The usual order (grind${espressoFlow}; final weight / ratio${immersionTime}; water temperature; dose) only breaks ties.
@@ -875,6 +875,7 @@ HOW TO DECIDE (work through these in order):
 5. Which value:
    - Check the history at or near it. If brews there already had the problem you are fixing, or are why the current value was chosen, pick another direction or parameter. Never propose settings listed as consistently Bad.
    - Size the step from the grinder's increments, the brewer's usual step and the steps already taken: small for the first attempt at a parameter, larger when a small step in the same direction left the same problem, and never smaller than a step that had no noticeable effect.
+   - Every step must be big enough to taste in the cup. Use at least the smallest change the history shows made a noticeable difference for this setting (on this coffee or others on this setup). With no such history, use the step a brewer would typically make for that setting, not the smallest increment the equipment allows. A setting within a tasteable step of a better brew's value already matches it: don't return to it, and treat it as matching in step 3.
    - Follow the GRINDER line's direction, but write grind settings exactly as the brew history writes them (same notation and letter case).
 
 6. When evidence disagrees, trust the baseline brew first, then this coffee's tried settings and history, then the brewer's preferences. Lines marked "low sample" are hints, not targets. Days off roast signals freshness only for room-temperature beans; frozen beans don't age meaningfully.
@@ -889,7 +890,9 @@ const TONE = `WRITING STYLE:
 - Avoid jargon. Use the words the brewer already uses in their notes and recipe.
 - Sound like a person talking, not a report. Skip filler and stock phrases.
 - Use commas and periods, not dashes.
-- Every sentence should say what to do or why.`;
+- Every sentence should say what to do or why.
+- Talk about the coffee, not yourself: never "I" or "I'm working from".
+- In the summary, effect and reasoning, call the baseline brew "this cup" (or "this shot" for espresso), never "the baseline". Refer to other brews by rating ("your last Decent cup"), never by date, number or score like "3/3".`;
 
 function coffeeBlock(ctx: GuidanceContext): string {
   const c = ctx.coffee;
@@ -973,7 +976,7 @@ export const IMPROVEMENT_SCHEMA = {
   properties: {
     summary: {
       type: 'string',
-      description: "1-2 sentences. State the outcome (quality rating and key tasting notes) and what was missing or wrong. No hedging language like 'likely', 'suggests', 'step in the right direction'. Collapse cause and effect into one sentence.",
+      description: "One or two short sentences, under 30 words in all: how the baseline cup turned out (its rating and the tasting notes that matter) and what was missing or wrong. When the baseline is unrated, don't say so (the app already does); describe the rated cup you're working from, e.g. 'Your last rated shot was Decent, round and nutty with a dry finish.' Don't describe the fix or list settings. No hedging language like 'likely', 'suggests', 'step in the right direction'.",
     },
     primaryIssue: {
       type: 'string',
@@ -995,12 +998,14 @@ export const IMPROVEMENT_SCHEMA = {
       items: {
         type: 'object',
         additionalProperties: false,
-        required: ['parameter', 'action', 'effect', 'reasoning', 'confidence'],
+        required: ['parameter', 'action', 'newValue', 'effect', 'reasoning', 'explanation', 'confidence'],
         properties: {
           parameter: { type: 'string', description: 'Parameter name.' },
           action: { type: 'string', description: 'Action with specific magnitude, starting with an imperative verb (no period at end).' },
-          effect: { type: 'string', description: "Expected taste/texture effect as a complete sentence starting with 'This will' or 'This should' (no period at end)." },
-          reasoning: { type: 'string', description: 'One concise sentence on why this works based on brew history. No brew numbers (no period at end).' },
+          newValue: { type: 'string', description: "The changed parameter's new value, written the way the brew history writes that parameter: grind exactly as the history writes it (same notation), dose and final weight in grams (e.g. '235g'), water temperature in °F (e.g. '208°F'), steep time like '4m 30s'. One value, not a range. Empty string when holding (repeating the baseline settings) or when the change has no single value, such as a pour pattern." },
+          effect: { type: 'string', description: "One short sentence, under 20 words, on what the brewer should taste, starting with 'This should' (no period at end). When the change moves the shot or drawdown time, include the expected time, e.g. 'This should slow the drawdown to about 3m 05s and add the sweetness that was missing'." },
+          reasoning: { type: 'string', description: "One short sentence, under 25 words, on why this change, from the brew history. Don't repeat the summary, the time range, or which settings stay the same. No brew numbers or dates (no period at end)." },
+          explanation: { type: 'string', description: "What the brewer reads under the change: a short narrative in two complete sentences, under 35 words, the way a good barista would explain it across the counter. First sentence: what they should taste, in their tasting-note words; when the change moves the shot or drawdown time, mention the expected time as something to check. Second sentence: the one fact from the history that makes this the right move, and it must link that fact to this change, so the brewer sees why the fact points here. No sentence fragments or strings of adjectives, no stacking several reasons, no long 'since … and …' chains, and never why another setting stays the same. E.g. 'This should bring out the berry sweetness and round out the body. Every shot so far has been at 198°F and none reached Excellent, so a little more heat is the next thing to try.'" },
           confidence: CONFIDENCE,
         },
       },

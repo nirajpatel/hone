@@ -1795,6 +1795,7 @@ export default function App() {
         return (
           <BrewDetail
             brew={selectedBrew}
+            brews={brews}
             users={users}
             onClose={() => {
               setSelectedBrew(null);
@@ -1937,6 +1938,14 @@ export default function App() {
               setPrefilledBrewMethod(null);
             }}
             onSave={handleAddExtraction}
+            onRateBrew={(brew) => {
+              // Rating happens in the brew's edit form; the new brew can be started again after.
+              setShowNewBrew(false);
+              setDuplicateBrewData(null);
+              setPrefilledCoffeeId(null);
+              setPrefilledBrewMethod(null);
+              setEditingBrew(brew);
+            }}
             duplicateData={duplicateBrewData}
             equipmentChangeCounter={equipmentChangeCounter}
             prefilledCoffeeId={prefilledCoffeeId}

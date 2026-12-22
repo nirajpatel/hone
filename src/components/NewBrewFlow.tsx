@@ -30,7 +30,8 @@ import { BrewEquipmentIcon } from './icons/BrewEquipmentIcon';
 import { GrinderIcon } from './icons/GrinderIcon';
 import { getTastingNoteSuggestions, capitalize } from '../utils/tastingNotes';
 import { getAllBrewMethodConfigs, supportsStages } from '../utils/brewMethods';
-import { FormattedAISuggestions, type AISuggestionsData, type FirstTimeSuggestionsData } from './DialInGuidance';
+import { DialInGuidanceCard, type AISuggestionsData, type FirstTimeSuggestionsData } from './DialInGuidance';
+import { TrendBadge, guidanceTrend, GUIDANCE_TREND_TITLE } from './TrendBadge';
 import { VoiceStagesMode } from './VoiceStagesMode';
 import { useVoiceRecognition } from '../hooks/useVoiceRecognition';
 import { COPY } from '../constants/copy';
@@ -75,6 +76,8 @@ interface StreamUpdate {
 
 interface NewBrewFlowProps {
   coffees: Coffee[];
+  /** Opens a past brew to rate it (from the Dial-In Guidance "Rate your last brew" link). */
+  onRateBrew?: (brew: Brew) => void;
   users: User[];
   currentUser: User;
   brews: Brew[];
@@ -148,7 +151,7 @@ interface NewBrewFlowProps {
 // Set once the server refuses La Marzocco access, so later New Brew forms skip the attempt.
 let laMarzoccoDeniedThisSession = false;
 
-export function NewBrewFlow({ coffees, users, currentUser, brews, accessToken, onClose, onSave, duplicateData, editingBrew, onUpdate, equipmentChangeCounter, prefilledCoffeeId, prefilledBrewMethod, onMarkCoffeeFinished, onAddAnotherBag, hidden }: NewBrewFlowProps) {
+export function NewBrewFlow({ coffees, onRateBrew, users, currentUser, brews, accessToken, onClose, onSave, duplicateData, editingBrew, onUpdate, equipmentChangeCounter, prefilledCoffeeId, prefilledBrewMethod, onMarkCoffeeFinished, onAddAnotherBag, hidden }: NewBrewFlowProps) {
   useWakeLock(true);
 
   // Detect if mobile device
@@ -2693,6 +2696,14 @@ export function NewBrewFlow({ coffees, users, currentUser, brews, accessToken, o
                         <p className="text-sm text-gray-900 font-medium flex-1 text-left">
                           Dial-In Guidance
                         </p>
+                        {(() => {
+                          if (!suggestions || loadingSuggestions) return null;
+                          const conf = typeof suggestions !== 'string' && 'suggestions' in suggestions
+                            ? suggestions.suggestions?.[0]?.confidence
+                            : undefined;
+                          const trend = guidanceTrend(brews, getBaselineBrew(), conf);
+                          return trend ? <TrendBadge trend={trend} title={GUIDANCE_TREND_TITLE} /> : null;
+                        })()}
                         <ChevronDown 
                           className={`w-4 h-4 text-gray-900 transition-transform ${canExpand && isSuggestionsOpen ? 'transform rotate-180' : ''}`}
                         />
@@ -2709,7 +2720,11 @@ export function NewBrewFlow({ coffees, users, currentUser, brews, accessToken, o
                               </p>
                             </div>
                           ) : suggestions ? (
-                            <FormattedAISuggestions suggestions={suggestions} />
+                            <DialInGuidanceCard
+                              suggestions={suggestions}
+                              baseline={getBaselineBrew()}
+                              onRateBaseline={onRateBrew ? () => { const b = getBaselineBrew(); if (b) onRateBrew(b); } : undefined}
+                            />
                           ) : suggestionsError ? (
                             <div className="flex items-center justify-between gap-2">
                               <p className="text-sm text-gray-700">Couldn't load guidance right now.</p>

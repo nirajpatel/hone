@@ -91,6 +91,8 @@ export interface Brew {
         effect: string;
         reasoning: string;
         confidence: 'High' | 'Medium' | 'Low';
+        newValue?: string; // New value as the recipe shows it; '' when holding. Absent on older guidance.
+        explanation?: string; // What to taste and why, as a short two-sentence narrative. Absent on older guidance.
       }>;
     };
   };

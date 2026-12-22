@@ -2193,8 +2193,9 @@ async function getNewestBrewForCoffee(coffeeId: string, userId: string): Promise
 type GuidanceMode = 'background' | 'onDemand';
 type GeneratedGuidance = { result: prompts.ImprovementResult; inputsKey: string };
 
-const GUIDANCE_TIMEOUT_MS: Record<GuidanceMode, number> = { background: 60_000, onDemand: 25_000 };
-const RETRY_TIMEOUT_MS = 30_000;
+// Saved (background) and live (on demand) guidance use one configuration, so they come out the same.
+const GUIDANCE_EFFORT = 'medium';
+const GUIDANCE_TIMEOUT_MS = 60_000;
 const DIALED_IN_MESSAGE = 'The baseline brew shows excellent balance and extraction. No adjustments are recommended — this recipe is dialed in.';
 
 /** Loads household data and assembles the shared guidance context for one coffee + method. */
@@ -2308,21 +2309,21 @@ async function postOpenAI(endpoint: 'chat/completions' | 'responses', body: unkn
   return await send();
 }
 
-/** On timeout or error, one retry on the same model at low effort. */
+/** On timeout or error, one retry with the same model and settings. Same configuration in every mode. */
 async function callGuidanceModel(
   prompt: { system: string; user: string },
   schema: { name: string; schema: Record<string, unknown> },
-  mode: GuidanceMode,
+  _mode: GuidanceMode,
 ): Promise<any> {
   const messages: prompts.ChatMessage[] = [
     { role: 'system', content: prompt.system },
     { role: 'user', content: prompt.user },
   ];
   try {
-    return await callModelJson(MODEL, messages, mode === 'background' ? 'medium' : 'low', schema, GUIDANCE_TIMEOUT_MS[mode]);
+    return await callModelJson(MODEL, messages, GUIDANCE_EFFORT, schema, GUIDANCE_TIMEOUT_MS);
   } catch (error) {
     console.error(`[guidance] ${MODEL} failed, retrying:`, String(error));
-    return await callModelJson(MODEL, messages, 'low', schema, RETRY_TIMEOUT_MS);
+    return await callModelJson(MODEL, messages, GUIDANCE_EFFORT, schema, GUIDANCE_TIMEOUT_MS);
   }
 }
 

@@ -11,7 +11,8 @@ import { GrinderIcon } from './icons/GrinderIcon';
 import { capitalizeBrewMethod, getRatingEmoji, getRatingText } from '../utils/formatters';
 import { capitalize } from '../utils/tastingNotes';
 import { supportsStages } from '../utils/brewMethods';
-import { FormattedAISuggestions, AISuggestionsData, FirstTimeSuggestionsData } from './DialInGuidance';
+import { DialInGuidanceCard, AISuggestionsData, FirstTimeSuggestionsData } from './DialInGuidance';
+import { TrendBadge, guidanceTrend, GUIDANCE_TREND_TITLE } from './TrendBadge';
 
 // In the detail view "this brew" IS the baseline, so reword references accordingly.
 function rewordBaseline(text: string): string {
@@ -57,6 +58,8 @@ function rewordSuggestions(
 
 interface BrewDetailProps {
   brew: Brew;
+  /** All brews, for the coffee's trend beside Dial-In Guidance. */
+  brews?: Brew[];
   users: UserType[];
   onClose: () => void;
   onEdit: (brew: Brew) => void;
@@ -72,7 +75,7 @@ interface BrewDetailProps {
   onRegenerateGuidance?: (brew: Brew) => Promise<void>;
 }
 
-export function BrewDetail({ brew, users, onClose, onEdit, onDuplicateBrew, onDeleteBrew, onNavigatePrev, onNavigateNext, hasPrev, hasNext, scrollToGuidance, onScrollComplete, onViewGuidancePrompt, onRegenerateGuidance }: BrewDetailProps) {
+export function BrewDetail({ brew, brews = [], users, onClose, onEdit, onDuplicateBrew, onDeleteBrew, onNavigatePrev, onNavigateNext, hasPrev, hasNext, scrollToGuidance, onScrollComplete, onViewGuidancePrompt, onRegenerateGuidance }: BrewDetailProps) {
   const guidanceRef = useRef<HTMLDivElement>(null);
   const hasScrolledRef = useRef(false);
   const [showGuidancePrompt, setShowGuidancePrompt] = useState(false);
@@ -546,8 +549,21 @@ export function BrewDetail({ brew, users, onClose, onEdit, onDuplicateBrew, onDe
             {/* Dial-In Guidance */}
             {brew.suggestion?.full && (
               <div ref={setGuidanceRef} id="dial-in-guidance" className="border-t border-gray-200 pt-6 mb-6">
-                <h3 className="text-gray-900 mb-4" style={{ fontWeight: 'var(--font-weight-semibold)' }}>Next Brew: Dial-In Guidance</h3>
-                <FormattedAISuggestions suggestions={rewordSuggestions(brew.suggestion.full)} />
+                {(() => {
+                  const trend = guidanceTrend(brews, brew, brew.suggestion?.full?.suggestions?.[0]?.confidence);
+                  return (
+                    <div className="flex items-center justify-between gap-3 mb-4">
+                      <h3 className="text-gray-900 mb-0" style={{ fontWeight: 'var(--font-weight-semibold)' }}>Next Brew: Dial-In Guidance</h3>
+                      {trend && <TrendBadge trend={trend} title={GUIDANCE_TREND_TITLE} />}
+                    </div>
+                  );
+                })()}
+                <DialInGuidanceCard
+                  suggestions={rewordSuggestions(brew.suggestion.full)}
+                  baseline={brew}
+                  onRateBaseline={() => onEdit(brew)}
+                  rateLabel="Rate this brew"
+                />
               </div>
             )}
 

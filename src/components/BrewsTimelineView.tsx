@@ -2,7 +2,8 @@ import React, { useState, useEffect, useLayoutEffect, useRef } from 'react';
 import { Brew, Coffee, User, BrewMethod, Equipment } from '../types';
 import { Button } from './ui/button';
 import { DropdownMenu, DropdownMenuContent, DropdownMenuItem, DropdownMenuTrigger } from './ui/dropdown-menu';
-import { MoreVertical, Pencil, Trash2, Copy, Check, Plus, TrendingUp, TrendingDown, Minus, Sparkles } from 'lucide-react';
+import { MoreVertical, Pencil, Trash2, Copy, Check, Plus } from 'lucide-react';
+import { TrendBadge, calculateTrend, type Trend } from './TrendBadge';
 import { getRatingEmoji, capitalizeBrewMethod } from '../utils/formatters';
 import { getAllBrewMethodConfigs } from '../utils/brewMethods';
 import { BrewsToolbar } from './BrewsToolbar';
@@ -181,46 +182,6 @@ export function BrewsTimelineView({
   };
 
   // Calculate trend from rated brews
-  const calculateTrend = (brews: Brew[]): Trend => {
-    // Filter to only rated brews
-    const ratedBrews = brews.filter(b => b.quality);
-    const count = ratedBrews.length;
-    
-    // If less than 2 rated brews: show "No trend"
-    if (count < 2) return 'no trend';
-    
-    // Check if last 2 are both Bad (quality === 1)
-    const last2 = ratedBrews.slice(-2);
-    if (last2[0].quality === 1 && last2[1].quality === 1) return 'needs work';
-    
-    // If 4 or more rated brews: use split-halves average
-    if (count >= 4) {
-      const ratings = ratedBrews.slice(-4).map(b => b.quality!);
-      
-      // Split into halves: first 2 (earlier) and last 2 (recent)
-      const avgEarlier = (ratings[0] + ratings[1]) / 2;
-      const avgRecent = (ratings[2] + ratings[3]) / 2;
-      const diff = avgRecent - avgEarlier;
-      
-      // If both averages round down to 1 (bad), always show "needs work"
-      if (Math.floor(avgEarlier) === 1 && Math.floor(avgRecent) === 1) return 'needs work';
-      if (diff >= 0.5) return 'improving';
-      if (diff <= -0.5) return 'needs work';
-      return 'stable';
-    }
-    
-    // Else (2 or 3 rated brews): compare first vs last
-    const firstQuality = ratedBrews[0].quality!;
-    const lastQuality = ratedBrews[ratedBrews.length - 1].quality!;
-    const diff = lastQuality - firstQuality;
-    
-    // If both qualities are 1 (bad), always show "needs work"
-    if (firstQuality === 1 && lastQuality === 1) return 'needs work';
-    if (diff >= 0.5) return 'improving';
-    if (diff <= -0.5) return 'needs work';
-    return 'stable';
-  };
-
   return (
     <>
       {/* Toolbar - hidden only when user has no brews at all */}
@@ -369,30 +330,6 @@ export function BrewsTimelineView({
         </div>
       )}
     </>
-  );
-}
-
-type Trend = 'no trend' | 'needs work' | 'improving' | 'stable' | 'dialed in';
-
-// Tints follow the timeline's quality dots: green for good, amber for decent, gray when there's no direction.
-const TREND_BADGES: Record<Trend, { label: string; Icon: typeof Minus; color: string; background: string }> = {
-  'dialed in': { label: 'Dialed in', Icon: Sparkles, color: 'oklch(45% 0.14 149)', background: 'oklch(96% 0.035 149)' },
-  improving: { label: 'Improving', Icon: TrendingUp, color: 'oklch(45% 0.14 149)', background: 'oklch(96% 0.035 149)' },
-  'needs work': { label: 'Needs work', Icon: TrendingDown, color: 'oklch(50% 0.12 70)', background: 'oklch(96% 0.05 88)' },
-  stable: { label: 'Stable', Icon: Minus, color: '#4b5563', background: '#f3f4f6' },
-  'no trend': { label: 'No trend', Icon: Minus, color: '#4b5563', background: '#f3f4f6' },
-};
-
-function TrendBadge({ trend, className = '', height = 20 }: { trend: Trend; className?: string; height?: number }) {
-  const { label, Icon, color, background } = TREND_BADGES[trend];
-  return (
-    <span
-      className={`inline-flex items-center gap-1 rounded-full text-xs whitespace-nowrap flex-none ${className}`}
-      style={{ color, background, height, padding: '0 8px', fontWeight: 'var(--font-weight-medium)' }}
-    >
-      <Icon className="w-3 h-3" />
-      {label}
-    </span>
   );
 }
 
