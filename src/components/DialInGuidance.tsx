@@ -378,7 +378,7 @@ export type ChangeHeading =
   | { style: 'label' | 'caps' | 'inside'; text: string }
   | { style: 'headline' };
 
-export function DialInGuidanceCard({ suggestions, baseline, onRateBaseline, rateLabel, changeHeading = { style: 'label', text: 'Recommended change' }, explanationStyle = 'sentences', emphasis = 'swap', labelStyle = 'caps', recipeLabel = true }: DialInGuidanceCardProps) {
+export function DialInGuidanceCard({ suggestions, baseline, onRateBaseline, rateLabel, changeHeading = { style: 'label', text: 'Recommended change' }, explanationStyle = 'sentences', emphasis = 'swap', labelStyle = 'sentence', recipeLabel = false }: DialInGuidanceCardProps) {
   const em = EMPHASIS[emphasis];
   // Excellent baseline: the server answers "dialed in" without a model call
   if (typeof suggestions === 'string') {
